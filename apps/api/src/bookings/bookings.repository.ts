@@ -2,6 +2,8 @@ import {
   computeAvailableSlots,
   type BookingConfirmation,
   type CreateBookingInput,
+  type ManagedBooking,
+  type RescheduleBookingInput,
 } from '@agenda/contracts';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { addDays } from 'date-fns';
@@ -17,9 +19,45 @@ export interface BookingsRepository {
     input: CreateBookingInput,
     now: Date,
   ): Promise<BookingConfirmation>;
+  findByManageToken(token: string): Promise<ManagedBooking | null>;
+  cancelByManageToken(token: string): Promise<ManagedBooking>;
+  rescheduleByManageToken(
+    token: string,
+    input: RescheduleBookingInput,
+    now: Date,
+  ): Promise<ManagedBooking>;
 }
 
 export const BOOKINGS_REPOSITORY = Symbol('BOOKINGS_REPOSITORY');
+
+function mapManagedBooking(booking: {
+  id: string;
+  startUtc: Date;
+  endUtc: Date;
+  guestName: string;
+  guestEmail: string;
+  notes: string | null;
+  status: 'CONFIRMED' | 'CANCELLED';
+  manageToken: string;
+  user: { username: string; name: string; timezone: string; slotDurationMin: number };
+}): ManagedBooking {
+  return {
+    id: booking.id,
+    startUtc: booking.startUtc.toISOString(),
+    endUtc: booking.endUtc.toISOString(),
+    guestName: booking.guestName,
+    guestEmail: booking.guestEmail,
+    notes: booking.notes,
+    status: booking.status,
+    manageToken: booking.manageToken,
+    host: {
+      username: booking.user.username,
+      name: booking.user.name,
+      timezone: booking.user.timezone,
+      slotDurationMin: booking.user.slotDurationMin,
+    },
+  };
+}
 
 @Injectable()
 export class PrismaBookingsRepository implements BookingsRepository {
@@ -123,6 +161,154 @@ export class PrismaBookingsRepository implements BookingsRepository {
         status: booking.status,
         manageToken: booking.manageToken,
       };
+    });
+  }
+
+  async findByManageToken(token: string): Promise<ManagedBooking | null> {
+    const booking = await this.prisma.booking.findUnique({
+      where: { manageToken: token },
+      include: {
+        user: {
+          select: { username: true, name: true, timezone: true, slotDurationMin: true },
+        },
+      },
+    });
+    return booking ? mapManagedBooking(booking) : null;
+  }
+
+  async cancelByManageToken(token: string): Promise<ManagedBooking> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: { manageToken: token },
+        include: { user: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Booking not found');
+      }
+      if (existing.status === 'CANCELLED') {
+        throw new ConflictException('Booking is already cancelled');
+      }
+
+      const updated = await tx.booking.update({
+        where: { id: existing.id },
+        data: { status: 'CANCELLED' },
+        include: {
+          user: {
+            select: { username: true, name: true, timezone: true, slotDurationMin: true },
+          },
+        },
+      });
+
+      await this.mailer.sendBookingCancellation({
+        bookingId: existing.id,
+        startUtc: existing.startUtc,
+        endUtc: existing.endUtc,
+        hostName: existing.user.name,
+        hostEmail: existing.user.email,
+        hostTimezone: existing.user.timezone,
+        guestName: existing.guestName,
+        guestEmail: existing.guestEmail,
+        notes: existing.notes,
+        manageToken: existing.manageToken,
+      });
+
+      return mapManagedBooking(updated);
+    });
+  }
+
+  async rescheduleByManageToken(
+    token: string,
+    input: RescheduleBookingInput,
+    now: Date,
+  ): Promise<ManagedBooking> {
+    const requestedStart = new Date(input.startUtc);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: { manageToken: token },
+        select: { id: true, userId: true, status: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Booking not found');
+      }
+      if (existing.status === 'CANCELLED') {
+        throw new ConflictException('Cancelled bookings cannot be rescheduled');
+      }
+
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users WHERE id = ${existing.userId} FOR UPDATE
+      `;
+
+      const host = await tx.user.findUnique({
+        where: { id: existing.userId },
+        include: { availabilityRules: true },
+      });
+      if (!host) {
+        throw new NotFoundException('Host not found');
+      }
+
+      const hostDateStr = formatInTimeZone(requestedStart, host.timezone, 'yyyy-MM-dd');
+      const windowStart = addDays(requestedStart, -2);
+      const windowEnd = addDays(requestedStart, 2);
+
+      const otherConfirmed = await tx.booking.findMany({
+        where: {
+          userId: host.id,
+          id: { not: existing.id },
+          status: 'CONFIRMED',
+          startUtc: { lt: windowEnd },
+          endUtc: { gt: windowStart },
+        },
+        select: { startUtc: true, endUtc: true },
+      });
+
+      const available = computeAvailableSlots({
+        fromDate: hostDateStr,
+        toDate: hostDateStr,
+        hostTimezone: host.timezone,
+        slotDurationMin: host.slotDurationMin,
+        bufferMin: host.bufferMin,
+        minNoticeHours: host.minNoticeHours,
+        maxDaysAhead: host.maxDaysAhead,
+        now,
+        rules: host.availabilityRules,
+        busyIntervals: otherConfirmed,
+      });
+
+      const matchedSlot = available.find(
+        (slot) => new Date(slot.startUtc).getTime() === requestedStart.getTime(),
+      );
+      if (!matchedSlot) {
+        throw new ConflictException('This time slot is no longer available');
+      }
+
+      const updated = await tx.booking.update({
+        where: { id: existing.id },
+        data: {
+          startUtc: new Date(matchedSlot.startUtc),
+          endUtc: new Date(matchedSlot.endUtc),
+        },
+        include: {
+          user: {
+            select: { username: true, name: true, timezone: true, slotDurationMin: true },
+          },
+        },
+      });
+
+      await this.mailer.sendBookingConfirmation({
+        bookingId: updated.id,
+        startUtc: updated.startUtc,
+        endUtc: updated.endUtc,
+        hostName: host.name,
+        hostEmail: host.email,
+        hostTimezone: host.timezone,
+        guestName: updated.guestName,
+        guestEmail: updated.guestEmail,
+        notes: updated.notes,
+        manageToken: updated.manageToken,
+      });
+
+      return mapManagedBooking(updated);
     });
   }
 }

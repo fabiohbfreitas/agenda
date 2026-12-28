@@ -19,6 +19,7 @@ export interface BookingEmailPayload {
 
 export interface MailerService {
   sendBookingConfirmation(payload: BookingEmailPayload): Promise<void>;
+  sendBookingCancellation(payload: BookingEmailPayload): Promise<void>;
 }
 
 export const MAILER_SERVICE = Symbol('MAILER_SERVICE');
@@ -99,6 +100,35 @@ export class SmtpMailerService implements MailerService {
           contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
         },
       ],
+    });
+  }
+
+  async sendBookingCancellation(payload: BookingEmailPayload): Promise<void> {
+    const whenHost = formatInTimeZone(
+      payload.startUtc,
+      payload.hostTimezone,
+      "EEE, MMM d, yyyy 'at' HH:mm",
+    );
+    const subject = `Cancelled: Meeting with ${payload.hostName} (${whenHost})`;
+    const text = [
+      `Hi ${payload.guestName},`,
+      '',
+      `Your meeting with ${payload.hostName} scheduled for ${whenHost} (${payload.hostTimezone}) has been cancelled.`,
+    ].join('\n');
+
+    const html = `
+      <div style="font-family: system-ui, -apple-system, sans-serif; color: #18181b; line-height: 1.5;">
+        <h2 style="margin: 0 0 12px;">Booking cancelled</h2>
+        <p>Your meeting with <strong>${payload.hostName}</strong> scheduled for <strong>${whenHost}</strong> (${payload.hostTimezone}) has been cancelled.</p>
+      </div>
+    `;
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: [payload.guestEmail, payload.hostEmail],
+      subject,
+      text,
+      html,
     });
   }
 }

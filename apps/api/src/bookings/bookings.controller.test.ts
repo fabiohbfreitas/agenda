@@ -1,6 +1,11 @@
 import 'reflect-metadata';
 
-import type { BookingConfirmation, CreateBookingInput } from '@agenda/contracts';
+import type {
+  BookingConfirmation,
+  CreateBookingInput,
+  ManagedBooking,
+  RescheduleBookingInput,
+} from '@agenda/contracts';
 import { ConflictException, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -32,6 +37,18 @@ class InMemoryBookingsRepository implements BookingsRepository {
       status: 'CONFIRMED',
       manageToken: `token-${this.counter}`,
     });
+  }
+
+  findByManageToken(): Promise<ManagedBooking | null> {
+    return Promise.resolve(null);
+  }
+
+  cancelByManageToken(): Promise<ManagedBooking> {
+    return Promise.reject(new Error('Not implemented'));
+  }
+
+  rescheduleByManageToken(_token: string, _input: RescheduleBookingInput): Promise<ManagedBooking> {
+    return Promise.reject(new Error('Not implemented'));
   }
 }
 
