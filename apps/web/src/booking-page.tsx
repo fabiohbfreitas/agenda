@@ -26,6 +26,9 @@ import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns'
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { getDateLocale, normalizeLocale } from './i18n';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -114,6 +117,9 @@ function BookingDialogForm({
   onConfirmed: (confirmation: BookingConfirmation) => void;
   onConflict: () => void;
 }) {
+  const { i18n, t } = useTranslation();
+  const locale = normalizeLocale(i18n.resolvedLanguage ?? i18n.language);
+  const dateLocale = getDateLocale(locale);
   const [formError, setFormError] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -124,10 +130,10 @@ function BookingDialogForm({
     },
     onError: (error) => {
       if (error instanceof BookingConflictError) {
-        setFormError('This time slot was just booked. Please pick another time.');
+        setFormError(t('booking.slotTakenWarning'));
         onConflict();
       } else {
-        setFormError('Could not complete your booking. Please try again.');
+        setFormError(t('booking.submitError'));
       }
     },
   });
@@ -143,11 +149,12 @@ function BookingDialogForm({
         startUtc: slot.startUtc,
         guestName: value.guestName,
         guestEmail: value.guestEmail,
+        locale,
         ...(value.notes.trim() ? { notes: value.notes } : {}),
       };
       const parsed = createBookingSchema.safeParse(payload);
       if (!parsed.success) {
-        setFormError(parsed.error.issues[0]?.message ?? 'Please check your details.');
+        setFormError(parsed.error.issues[0]?.message ?? t('booking.submitError'));
         return;
       }
       setFormError(null);
@@ -158,7 +165,8 @@ function BookingDialogForm({
   const formattedDate = formatInTimeZone(
     new Date(slot.startUtc),
     visitorTimezone,
-    'EEE, MMM d, yyyy',
+    locale === 'pt-BR' ? "EEE, d 'de' MMM 'de' yyyy" : 'EEE, MMM d, yyyy',
+    { locale: dateLocale },
   );
   const formattedTime = formatInTimeZone(new Date(slot.startUtc), visitorTimezone, 'HH:mm');
 
@@ -176,7 +184,9 @@ function BookingDialogForm({
           {formattedDate}, {formattedTime}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-          <span className="tabular-nums">{profile.slotDurationMin} min</span>
+          <span className="tabular-nums">
+            {t('common.minutesShort', { count: profile.slotDurationMin })}
+          </span>
           <span>{visitorTimezone.replaceAll('_', ' ')}</span>
         </div>
       </div>
@@ -187,7 +197,7 @@ function BookingDialogForm({
           className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3 py-2.5 text-sm text-danger"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>This time slot is no longer available. Please choose another time.</span>
+          <span>{t('booking.slotTakenWarning')}</span>
         </div>
       )}
 
@@ -204,10 +214,10 @@ function BookingDialogForm({
       <form.Field name="guestName">
         {(field) => (
           <div className="space-y-1.5">
-            <Label htmlFor="guest-name">Your name</Label>
+            <Label htmlFor="guest-name">{t('booking.name')}</Label>
             <Input
               id="guest-name"
-              placeholder="Jane Doe"
+              placeholder={t('booking.namePlaceholder')}
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={slotTaken}
@@ -220,11 +230,11 @@ function BookingDialogForm({
       <form.Field name="guestEmail">
         {(field) => (
           <div className="space-y-1.5">
-            <Label htmlFor="guest-email">Email address</Label>
+            <Label htmlFor="guest-email">{t('booking.email')}</Label>
             <Input
               id="guest-email"
               type="email"
-              placeholder="jane@example.com"
+              placeholder={t('booking.emailPlaceholder')}
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={slotTaken}
@@ -237,10 +247,10 @@ function BookingDialogForm({
       <form.Field name="notes">
         {(field) => (
           <div className="space-y-1.5">
-            <Label htmlFor="guest-notes">Additional notes (optional)</Label>
+            <Label htmlFor="guest-notes">{t('booking.notesLabel')}</Label>
             <Textarea
               id="guest-notes"
-              placeholder="Share anything that will help prepare for your booking..."
+              placeholder={t('booking.notesPlaceholder')}
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={slotTaken}
@@ -251,11 +261,11 @@ function BookingDialogForm({
 
       {slotTaken ? (
         <Button type="button" variant="secondary" className="w-full" onClick={onChooseAnother}>
-          Choose another time
+          {t('booking.chooseAnotherTime')}
         </Button>
       ) : (
         <Button type="submit" className="w-full" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Confirming...' : 'Confirm booking'}
+          {mutation.isPending ? t('booking.confirming') : t('booking.confirmBooking')}
         </Button>
       )}
     </form>
@@ -263,6 +273,9 @@ function BookingDialogForm({
 }
 
 export function BookingPage({ username }: { username: string }) {
+  const { i18n, t } = useTranslation();
+  const locale = normalizeLocale(i18n.resolvedLanguage ?? i18n.language);
+  const dateLocale = getDateLocale(locale);
   const queryClient = useQueryClient();
   const timezones = useMemo(() => getSupportedTimezones(), []);
   const [visitorTimezone, setVisitorTimezone] = useState(
@@ -402,12 +415,10 @@ export function BookingPage({ username }: { username: string }) {
       <Card className="mx-auto max-w-md space-y-3 text-center">
         <AlertCircle className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-xl font-semibold tracking-tight">
-          {isNotFound ? 'User not found' : 'Could not load booking page'}
+          {isNotFound ? t('booking.notFoundTitle') : t('booking.loadProfileError')}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isNotFound
-            ? `No scheduling page exists for /${username}.`
-            : 'Please try again in a moment.'}
+          {isNotFound ? t('booking.notFoundDescription', { username }) : t('common.tryAgain')}
         </p>
       </Card>
     );
@@ -435,13 +446,15 @@ export function BookingPage({ username }: { username: string }) {
             <div className="space-y-2 text-sm text-muted-foreground">
               <p className="flex items-center gap-2">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="tabular-nums">{profile.slotDurationMin} min booking</span>
+                <span className="tabular-nums">
+                  {t('booking.durationLabel', { count: profile.slotDurationMin })}
+                </span>
               </p>
             </div>
 
             <div className="mt-auto space-y-1.5 pt-2 lg:pt-4">
               <Label htmlFor="visitor-timezone" className="text-xs">
-                Timezone
+                {t('common.timezone')}
               </Label>
               <Select
                 id="visitor-timezone"
@@ -462,6 +475,7 @@ export function BookingPage({ username }: { username: string }) {
           <div className="flex items-center justify-center overflow-x-auto p-4 sm:p-6 lg:min-h-[22rem]">
             <Calendar
               mode="single"
+              locale={dateLocale}
               month={month}
               onMonthChange={setMonth}
               selected={selectedDate}
@@ -477,10 +491,14 @@ export function BookingPage({ username }: { username: string }) {
           <div className="flex min-h-[10rem] flex-col gap-3 p-5 sm:p-6 lg:min-h-[22rem]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">
-                {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+                {selectedDate
+                  ? format(selectedDate, locale === 'pt-BR' ? "EEE, d 'de' MMM" : 'EEE, MMM d', {
+                      locale: dateLocale,
+                    })
+                  : t('booking.selectDate')}
               </h2>
               <span aria-live="polite" className="text-[11px] font-medium text-muted-foreground">
-                {liveNotice ? 'Availability updated' : ''}
+                {liveNotice ? t('booking.availabilityUpdated') : ''}
               </span>
             </div>
 
@@ -493,11 +511,11 @@ export function BookingPage({ username }: { username: string }) {
             )}
 
             {slotsQuery.isError && (
-              <p className="text-sm text-danger">Could not load available times.</p>
+              <p className="text-sm text-danger">{t('booking.loadSlotsError')}</p>
             )}
 
             {slotsQuery.isSuccess && daySlots.length === 0 && (
-              <p className="text-sm text-muted-foreground">No available times for this day.</p>
+              <p className="text-sm text-muted-foreground">{t('booking.noSlots')}</p>
             )}
 
             {slotsQuery.isSuccess && daySlots.length > 0 && (
@@ -534,25 +552,28 @@ export function BookingPage({ username }: { username: string }) {
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </div>
               <DialogHeader className="pr-0">
-                <DialogTitle>Booking confirmed</DialogTitle>
+                <DialogTitle>{t('booking.confirmedTitle')}</DialogTitle>
                 <DialogDescription>
-                  You are scheduled with {profile.name} on{' '}
-                  {formatInTimeZone(
-                    new Date(confirmation.startUtc),
-                    visitorTimezone,
-                    "EEE, MMM d 'at' HH:mm",
-                  )}{' '}
-                  ({visitorTimezone.replaceAll('_', ' ')}).
+                  {t('booking.confirmedDescription', {
+                    name: profile.name,
+                    when: formatInTimeZone(
+                      new Date(confirmation.startUtc),
+                      visitorTimezone,
+                      locale === 'pt-BR' ? "EEE, d 'de' MMM 'às' HH:mm" : "EEE, MMM d 'at' HH:mm",
+                      { locale: dateLocale },
+                    ),
+                    timezone: visitorTimezone.replaceAll('_', ' '),
+                  })}
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-2">
                 <Button asChild variant="secondary" className="w-full">
                   <Link to="/booking/$token" params={{ token: confirmation.manageToken }}>
-                    Manage booking
+                    {t('booking.manageBooking')}
                   </Link>
                 </Button>
                 <Button className="w-full" onClick={() => handleCloseDialog(false)}>
-                  Done
+                  {t('common.done')}
                 </Button>
               </div>
             </div>
@@ -560,7 +581,7 @@ export function BookingPage({ username }: { username: string }) {
             selectedSlot && (
               <>
                 <DialogHeader>
-                  <DialogTitle>Book with {profile.name}</DialogTitle>
+                  <DialogTitle>{t('booking.dialogTitle', { name: profile.name })}</DialogTitle>
                 </DialogHeader>
                 <BookingDialogForm
                   profile={profile}

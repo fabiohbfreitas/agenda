@@ -15,6 +15,7 @@ import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
@@ -110,6 +111,7 @@ function SettingsForm({
   onDelete: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const timezones = useMemo(() => getSupportedTimezones(), []);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -125,9 +127,9 @@ function SettingsForm({
     },
     onError: (error) => {
       if (error instanceof UsernameConflictError) {
-        setFormError('Username is already taken.');
+        setFormError(t('settings.usernameTaken'));
       } else {
-        setFormError('Could not save settings. Please try again.');
+        setFormError(t('settings.saveError'));
       }
     },
   });
@@ -154,7 +156,7 @@ function SettingsForm({
         maxDaysAhead: Number(value.maxDaysAhead),
       });
       if (!parsed.success) {
-        setFormError(parsed.error.issues[0]?.message ?? 'Invalid settings');
+        setFormError(parsed.error.issues[0]?.message ?? t('settings.invalidSettings'));
         return;
       }
       setFormError(null);
@@ -173,7 +175,7 @@ function SettingsForm({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('settings.title')}</h1>
           <div className="flex items-center gap-3">
             <div className="flex min-w-[4.5rem] justify-end">
               {savedNotice && (
@@ -182,12 +184,12 @@ function SettingsForm({
                   className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-3 py-1 text-xs font-medium text-success"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Saved
+                  {t('common.saved')}
                 </span>
               )}
             </div>
             <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving...' : 'Save changes'}
+              {mutation.isPending ? t('common.saving') : t('common.saveChanges')}
             </Button>
           </div>
         </div>
@@ -203,12 +205,12 @@ function SettingsForm({
         )}
 
         <Card className="space-y-5">
-          <h2 className="text-base font-semibold tracking-tight">Profile</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t('settings.profileTitle')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <form.Field name="name">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-name">Display name</Label>
+                  <Label htmlFor="settings-name">{t('settings.displayName')}</Label>
                   <Input
                     id="settings-name"
                     value={field.state.value}
@@ -225,7 +227,7 @@ function SettingsForm({
             <form.Field name="username">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-username">Username</Label>
+                  <Label htmlFor="settings-username">{t('settings.username')}</Label>
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm text-muted-foreground">/</span>
                     <Input
@@ -247,7 +249,7 @@ function SettingsForm({
             <form.Field name="timezone">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-timezone">Timezone</Label>
+                  <Label htmlFor="settings-timezone">{t('common.timezone')}</Label>
                   <Select
                     id="settings-timezone"
                     value={field.state.value}
@@ -269,12 +271,12 @@ function SettingsForm({
         </Card>
 
         <Card className="space-y-5">
-          <h2 className="text-base font-semibold tracking-tight">Scheduling rules</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t('settings.rulesTitle')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <form.Field name="slotDurationMin">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-duration">Slot duration (minutes)</Label>
+                  <Label htmlFor="settings-duration">{t('settings.slotDuration')}</Label>
                   <Input
                     id="settings-duration"
                     type="number"
@@ -293,7 +295,7 @@ function SettingsForm({
             <form.Field name="bufferMin">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-buffer">Buffer between bookings (minutes)</Label>
+                  <Label htmlFor="settings-buffer">{t('settings.bufferMin')}</Label>
                   <Input
                     id="settings-buffer"
                     type="number"
@@ -312,7 +314,7 @@ function SettingsForm({
             <form.Field name="minNoticeHours">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-notice">Minimum notice (hours)</Label>
+                  <Label htmlFor="settings-notice">{t('settings.minNoticeHours')}</Label>
                   <Input
                     id="settings-notice"
                     type="number"
@@ -331,7 +333,7 @@ function SettingsForm({
             <form.Field name="maxDaysAhead">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-ahead">Max days ahead</Label>
+                  <Label htmlFor="settings-ahead">{t('settings.maxDaysAhead')}</Label>
                   <Input
                     id="settings-ahead"
                     type="number"
@@ -352,25 +354,23 @@ function SettingsForm({
 
       <Card className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold tracking-tight">Reset scheduling settings</h2>
-          <p className="text-sm text-muted-foreground">
-            Restore timezone, slot duration, buffer, notice and booking window to defaults.
-          </p>
+          <h2 className="text-base font-semibold tracking-tight">{t('settings.resetTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('settings.resetDescription')}</p>
         </div>
         <Button variant="secondary" className="shrink-0" onClick={onReset}>
-          Reset to defaults
+          {t('settings.resetButton')}
         </Button>
       </Card>
 
       <Card className="flex flex-col items-start justify-between gap-4 border-danger/30 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold tracking-tight text-danger">Delete account</h2>
-          <p className="text-sm text-muted-foreground">
-            Permanently remove your profile, availability, overrides and bookings.
-          </p>
+          <h2 className="text-base font-semibold tracking-tight text-danger">
+            {t('settings.deleteTitle')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('settings.deleteDescription')}</p>
         </div>
         <Button variant="danger" className="shrink-0" onClick={onDelete}>
-          Delete account
+          {t('settings.deleteButton')}
         </Button>
       </Card>
     </div>
@@ -379,6 +379,7 @@ function SettingsForm({
 
 export function SettingsPage() {
   const auth = useAuth();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = auth.user?.access_token;
   const [resetOpen, setResetOpen] = useState(false);
@@ -410,15 +411,15 @@ export function SettingsPage() {
   });
 
   if (auth.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading session...</p>;
+    return <p className="text-sm text-muted-foreground">{t('common.loadingSession')}</p>;
   }
 
   if (!auth.isAuthenticated || !accessToken) {
     return (
       <Card className="mx-auto max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Sign in to manage your account settings.</p>
-        <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
+        <h1 className="text-xl font-semibold tracking-tight">{t('settings.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('settings.signInPrompt')}</p>
+        <Button onClick={() => void auth.signinRedirect()}>{t('common.signIn')}</Button>
       </Card>
     );
   }
@@ -431,7 +432,7 @@ export function SettingsPage() {
     return (
       <Card className="flex items-center gap-2 border-danger/30 bg-danger-muted/50 text-sm text-danger">
         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Could not load your settings. Please try again.
+        {t('settings.loadError')}
       </Card>
     );
   }
@@ -449,18 +450,15 @@ export function SettingsPage() {
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reset scheduling settings?</DialogTitle>
-            <DialogDescription>
-              This restores timezone (America/Sao_Paulo), slot duration (30 min), buffer (0 min),
-              minimum notice (2 h), max days ahead (60), and turns off holiday blocking.
-            </DialogDescription>
+            <DialogTitle>{t('settings.resetDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('settings.resetDialogDescription')}</DialogDescription>
           </DialogHeader>
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setResetOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button disabled={resetMutation.isPending} onClick={() => resetMutation.mutate()}>
-              {resetMutation.isPending ? 'Resetting...' : 'Confirm reset'}
+              {resetMutation.isPending ? t('settings.resetting') : t('settings.confirmReset')}
             </Button>
           </div>
         </DialogContent>
@@ -469,22 +467,19 @@ export function SettingsPage() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete your account?</DialogTitle>
-            <DialogDescription>
-              This action is permanent and removes your profile, availability rules, overrides, and
-              all bookings.
-            </DialogDescription>
+            <DialogTitle>{t('settings.deleteDialogTitle')}</DialogTitle>
+            <DialogDescription>{t('settings.deleteDialogDescription')}</DialogDescription>
           </DialogHeader>
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
-              Keep account
+              {t('settings.keepAccount')}
             </Button>
             <Button
               variant="danger"
               disabled={deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >
-              {deleteMutation.isPending ? 'Deleting...' : 'Confirm delete'}
+              {deleteMutation.isPending ? t('settings.deleting') : t('settings.confirmDelete')}
             </Button>
           </div>
         </DialogContent>

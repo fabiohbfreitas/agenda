@@ -11,6 +11,7 @@ vi.mock('react-oidc-context', () => ({
   }),
 }));
 
+import './i18n';
 import { HomePage } from './router';
 
 describe('HomePage', () => {

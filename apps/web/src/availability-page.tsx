@@ -8,6 +8,7 @@ import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
@@ -52,6 +53,7 @@ function AvailabilityForm({
   accessToken: string;
 }) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [validationError, setValidationError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -70,7 +72,7 @@ function AvailabilityForm({
       setSavedNotice(false);
       const parsed = setAvailabilitySchema.safeParse(value);
       if (!parsed.success) {
-        setValidationError(parsed.error.issues[0]?.message ?? 'Invalid availability rules');
+        setValidationError(parsed.error.issues[0]?.message ?? t('availability.invalidRules'));
         return;
       }
       setValidationError(null);
@@ -88,7 +90,7 @@ function AvailabilityForm({
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('availability.title')}</h1>
 
         <div className="flex items-center gap-3">
           <div className="flex min-w-[4.5rem] justify-end">
@@ -98,12 +100,12 @@ function AvailabilityForm({
                 aria-live="polite"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Saved
+                {t('common.saved')}
               </span>
             )}
           </div>
           <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving...' : 'Save changes'}
+            {mutation.isPending ? t('common.saving') : t('common.saveChanges')}
           </Button>
         </div>
       </div>
@@ -124,7 +126,7 @@ function AvailabilityForm({
           className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Could not save availability. Please try again.</span>
+          <span>{t('availability.saveError')}</span>
         </div>
       )}
 
@@ -169,7 +171,8 @@ function AvailabilityForm({
               }
             };
 
-            return WEEKDAY_LABELS.map((label, weekday) => {
+            return WEEKDAY_LABELS.map((fallbackLabel, weekday) => {
+              const label = t(`availability.weekdays.${weekday}`, { defaultValue: fallbackLabel });
               const dayEntries = rules
                 .map((rule, index) => ({ rule, index }))
                 .filter((entry) => entry.rule.weekday === weekday);
@@ -178,7 +181,7 @@ function AvailabilityForm({
 
               return (
                 <div
-                  key={label}
+                  key={fallbackLabel}
                   className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
                 >
                   <div className="flex h-9 w-40 shrink-0 items-center gap-3">
@@ -186,7 +189,7 @@ function AvailabilityForm({
                       id={switchId}
                       checked={isEnabled}
                       onCheckedChange={(checked) => toggleDay(weekday, checked)}
-                      aria-label={`Toggle ${label}`}
+                      aria-label={t('availability.toggleDay', { day: label })}
                     />
                     <Label
                       htmlFor={switchId}
@@ -198,7 +201,7 @@ function AvailabilityForm({
 
                   {!isEnabled ? (
                     <div className="flex h-9 flex-1 items-center text-sm text-muted-foreground">
-                      Unavailable
+                      {t('availability.unavailable')}
                     </div>
                   ) : (
                     <div className="flex flex-1 flex-col gap-2">
@@ -207,7 +210,10 @@ function AvailabilityForm({
                           <Input
                             id={`start-${index}`}
                             type="time"
-                            aria-label={`${label} start time ${entryPos + 1}`}
+                            aria-label={t('availability.startTimeLabel', {
+                              day: label,
+                              index: entryPos + 1,
+                            })}
                             value={rule.startTime}
                             onChange={(e) => updateRule(index, { startTime: e.target.value })}
                             className="w-[6.75rem] sm:w-[7.25rem]"
@@ -218,7 +224,10 @@ function AvailabilityForm({
                           <Input
                             id={`end-${index}`}
                             type="time"
-                            aria-label={`${label} end time ${entryPos + 1}`}
+                            aria-label={t('availability.endTimeLabel', {
+                              day: label,
+                              index: entryPos + 1,
+                            })}
                             value={rule.endTime}
                             onChange={(e) => updateRule(index, { endTime: e.target.value })}
                             className="w-[6.75rem] sm:w-[7.25rem]"
@@ -227,8 +236,11 @@ function AvailabilityForm({
                             variant="ghost"
                             size="icon"
                             onClick={() => removeRule(index)}
-                            aria-label={`Remove interval ${entryPos + 1} for ${label}`}
-                            title="Remove interval"
+                            aria-label={t('availability.removeInterval', {
+                              day: label,
+                              index: entryPos + 1,
+                            })}
+                            title={t('availability.removeIntervalTitle')}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
@@ -237,8 +249,8 @@ function AvailabilityForm({
                               variant="ghost"
                               size="icon"
                               onClick={() => addRule(weekday)}
-                              aria-label={`Add interval for ${label}`}
-                              title="Add interval"
+                              aria-label={t('availability.addInterval', { day: label })}
+                              title={t('availability.addIntervalTitle')}
                             >
                               <Plus className="h-4 w-4" aria-hidden="true" />
                             </Button>
@@ -254,15 +266,14 @@ function AvailabilityForm({
         </form.Field>
       </Card>
 
-      <p className="text-xs text-muted-foreground">
-        Times use your profile timezone. Adjacent intervals are allowed.
-      </p>
+      <p className="text-xs text-muted-foreground">{t('availability.footerNote')}</p>
     </form>
   );
 }
 
 export function AvailabilityPage() {
   const auth = useAuth();
+  const { t } = useTranslation();
   const accessToken = auth.user?.access_token;
 
   const availability = useQuery({
@@ -273,15 +284,15 @@ export function AvailabilityPage() {
   });
 
   if (auth.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading session...</p>;
+    return <p className="text-sm text-muted-foreground">{t('common.loadingSession')}</p>;
   }
 
   if (!auth.isAuthenticated || !accessToken) {
     return (
       <Card className="mx-auto max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Availability</h1>
-        <p className="text-sm text-muted-foreground">Sign in to configure your weekly hours.</p>
-        <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
+        <h1 className="text-xl font-semibold tracking-tight">{t('availability.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('availability.signInPrompt')}</p>
+        <Button onClick={() => void auth.signinRedirect()}>{t('common.signIn')}</Button>
       </Card>
     );
   }
@@ -300,10 +311,10 @@ export function AvailabilityPage() {
       <Card className="space-y-3 border-danger/30 bg-danger-muted/50">
         <div className="flex items-center gap-2 text-sm font-medium text-danger">
           <AlertCircle className="h-4 w-4" aria-hidden="true" />
-          Could not load your availability.
+          {t('availability.loadError')}
         </div>
         <Button variant="secondary" size="sm" onClick={() => void availability.refetch()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </Card>
     );
