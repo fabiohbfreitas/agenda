@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getDateLocale, normalizeLocale } from './i18n';
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -31,7 +32,7 @@ async function fetchManagedBooking(token: string): Promise<ManagedBooking> {
     throw new Error('NOT_FOUND');
   }
   if (!response.ok) {
-    throw new Error(`Failed to load booking (${response.status})`);
+    throw await toApiError(response, `Failed to load booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -44,7 +45,7 @@ async function cancelManagedBooking(token: string): Promise<ManagedBooking> {
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to cancel booking (${response.status})`);
+    throw await toApiError(response, `Failed to cancel booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -59,7 +60,7 @@ async function rescheduleManagedBooking(token: string, startUtc: string): Promis
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to reschedule booking (${response.status})`);
+    throw await toApiError(response, `Failed to reschedule booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -70,7 +71,7 @@ async function fetchSlots(username: string, from: string, to: string): Promise<S
     `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots?${params.toString()}`,
   );
   if (!response.ok) {
-    throw new Error(`Failed to load slots (${response.status})`);
+    throw await toApiError(response, `Failed to load slots (${response.status})`);
   }
   return (await response.json()) as SlotsResponse;
 }

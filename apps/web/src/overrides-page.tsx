@@ -11,6 +11,8 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
+import { toApiError } from './lib/api-error';
+
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
 interface OverridesResponse {
@@ -24,7 +26,7 @@ async function fetchOverrides(accessToken: string): Promise<OverridesResponse> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load overrides (${response.status})`);
+    throw await toApiError(response, `Failed to load overrides (${response.status})`);
   }
   return (await response.json()) as OverridesResponse;
 }
@@ -42,7 +44,7 @@ async function toggleBrazilianHolidays(
     body: JSON.stringify({ blockBrazilianHolidays }),
   });
   if (!response.ok) {
-    throw new Error(`Failed to update holiday setting (${response.status})`);
+    throw await toApiError(response, `Failed to update holiday setting (${response.status})`);
   }
 }
 
@@ -59,7 +61,7 @@ async function upsertOverride(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(`Failed to save override (${response.status})`);
+    throw await toApiError(response, `Failed to save override (${response.status})`);
   }
   return (await response.json()) as DateOverrideRecord;
 }
@@ -70,7 +72,7 @@ async function deleteOverride(accessToken: string, id: string): Promise<void> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to delete override (${response.status})`);
+    throw await toApiError(response, `Failed to delete override (${response.status})`);
   }
 }
 

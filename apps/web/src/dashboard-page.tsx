@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
 import { getDateLocale, normalizeLocale } from './i18n';
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -44,7 +45,7 @@ async function fetchMe(accessToken: string): Promise<MeResponse> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
+    throw await toApiError(response, `Failed to load profile (${response.status})`);
   }
   return (await response.json()) as MeResponse;
 }
@@ -57,7 +58,7 @@ async function fetchHostBookings(
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load bookings (${response.status})`);
+    throw await toApiError(response, `Failed to load bookings (${response.status})`);
   }
   return (await response.json()) as BookingsListResponse;
 }
@@ -71,7 +72,7 @@ async function cancelHostBooking(accessToken: string, bookingId: string): Promis
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to cancel booking (${response.status})`);
+    throw await toApiError(response, `Failed to cancel booking (${response.status})`);
   }
   return (await response.json()) as HostBookingItem;
 }

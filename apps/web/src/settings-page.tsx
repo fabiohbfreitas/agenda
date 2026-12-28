@@ -18,6 +18,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
+import { toApiError } from './lib/api-error';
+
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
 interface MeResponse {
@@ -55,7 +57,7 @@ async function fetchMe(accessToken: string): Promise<MeResponse> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
+    throw await toApiError(response, `Failed to load profile (${response.status})`);
   }
   return (await response.json()) as MeResponse;
 }
@@ -73,7 +75,7 @@ async function patchMe(accessToken: string, input: UpdateProfileInput): Promise<
     throw new UsernameConflictError();
   }
   if (!response.ok) {
-    throw new Error(`Failed to update profile (${response.status})`);
+    throw await toApiError(response, `Failed to update profile (${response.status})`);
   }
   return (await response.json()) as MeResponse;
 }
@@ -84,7 +86,7 @@ async function resetMeSettings(accessToken: string): Promise<MeResponse> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to reset settings (${response.status})`);
+    throw await toApiError(response, `Failed to reset settings (${response.status})`);
   }
   return (await response.json()) as MeResponse;
 }
@@ -95,7 +97,7 @@ async function deleteAccount(accessToken: string): Promise<void> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to delete account (${response.status})`);
+    throw await toApiError(response, `Failed to delete account (${response.status})`);
   }
 }
 

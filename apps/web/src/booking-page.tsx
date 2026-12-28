@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getDateLocale, normalizeLocale } from './i18n';
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -66,7 +67,7 @@ async function fetchPublicProfile(username: string): Promise<PublicProfile> {
     throw new Error('NOT_FOUND');
   }
   if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
+    throw await toApiError(response, `Failed to load profile (${response.status})`);
   }
   return (await response.json()) as PublicProfile;
 }
@@ -77,7 +78,7 @@ async function fetchSlots(username: string, from: string, to: string): Promise<S
     `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots?${params.toString()}`,
   );
   if (!response.ok) {
-    throw new Error(`Failed to load slots (${response.status})`);
+    throw await toApiError(response, `Failed to load slots (${response.status})`);
   }
   return (await response.json()) as SlotsResponse;
 }
@@ -95,7 +96,7 @@ async function createBooking(
     throw new BookingConflictError();
   }
   if (!response.ok) {
-    throw new Error(`Failed to book slot (${response.status})`);
+    throw await toApiError(response, `Failed to book slot (${response.status})`);
   }
   return (await response.json()) as BookingConfirmation;
 }
