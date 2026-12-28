@@ -30,6 +30,7 @@ const mockHost: PublicHostRecord = {
     { weekday: 5, startTime: '09:00', endTime: '11:00' },
     { weekday: 6, startTime: '09:00', endTime: '11:00' },
   ],
+  busyIntervals: [],
 };
 
 describe('Public endpoints', () => {

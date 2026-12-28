@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source "./";
 
 /*
  * Design tokens. Semantic CSS variables are the single source of truth;

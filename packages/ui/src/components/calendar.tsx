@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { DayPicker } from 'react-day-picker';
@@ -40,12 +41,16 @@ export function Calendar({ className, classNames, ...props }: CalendarProps) {
           'disabled:pointer-events-none disabled:opacity-30',
         ),
         selected:
-          '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary/90',
-        today: '[&>button]:ring-1 [&>button]:ring-border',
+          '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:font-semibold [&>button]:shadow-xs [&>button]:hover:bg-primary/90',
+        today: '[&>button]:ring-1 [&>button]:ring-foreground/30',
         outside: 'text-muted-foreground/40',
         disabled: 'text-muted-foreground/40',
         hidden: 'invisible',
         ...classNames,
+      }}
+      labels={{
+        // Include the visible day number literally so axe label-content-name-mismatch (WCAG 2.5.3) passes.
+        labelDayButton: (date) => format(date, 'd MMMM yyyy'),
       }}
       components={{
         Chevron: ({ orientation, ...iconProps }) =>

@@ -1,7 +1,18 @@
 export { Button, buttonVariants, type ButtonProps } from './components/button';
 export { Calendar, type CalendarProps } from './components/calendar';
 export { Card, CardDescription, CardHeader, CardTitle, type CardProps } from './components/card';
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogOverlay,
+  DialogTitle,
+  DialogTrigger,
+} from './components/dialog';
 export { Input, type InputProps } from './components/input';
 export { Label, type LabelProps } from './components/label';
 export { Switch, type SwitchProps } from './components/switch';
+export { Textarea, type TextareaProps } from './components/textarea';
 export { cn } from './lib/cn';

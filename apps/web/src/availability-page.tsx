@@ -96,15 +96,17 @@ function AvailabilityForm({
         </div>
 
         <div className="flex items-center gap-3">
-          {savedNotice && (
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-3 py-1 text-xs font-medium text-success"
-              aria-live="polite"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Saved
-            </span>
-          )}
+          <div className="flex min-w-[4.5rem] justify-end">
+            {savedNotice && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-3 py-1 text-xs font-medium text-success"
+                aria-live="polite"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Saved
+              </span>
+            )}
+          </div>
           <Button type="submit" disabled={mutation.isPending}>
             {mutation.isPending ? 'Saving...' : 'Save changes'}
           </Button>

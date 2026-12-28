@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
   id                String             @id @default(cuid())
   keycloakId        String             @unique @map("keycloak_id")
@@ -21,6 +26,7 @@ model User {
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
   availabilityRules AvailabilityRule[]
+  bookings          Booking[]
 
   @@map("users")
 }
@@ -36,4 +42,22 @@ model AvailabilityRule {
 
   @@index([userId, weekday])
   @@map("availability_rules")
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  startUtc    DateTime      @map("start_utc")
+  endUtc      DateTime      @map("end_utc")
+  guestName   String        @map("guest_name")
+  guestEmail  String        @map("guest_email")
+  notes       String?
+  status      BookingStatus @default(CONFIRMED)
+  manageToken String        @unique @map("manage_token")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startUtc])
+  @@map("bookings")
 }
