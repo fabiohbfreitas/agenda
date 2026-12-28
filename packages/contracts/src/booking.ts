@@ -1,0 +1,20 @@
+import { z } from 'zod';
+
+export const createBookingSchema = z.object({
+  startUtc: z.iso.datetime({ offset: true }),
+  guestName: z.string().trim().min(1, 'Name is required').max(120),
+  guestEmail: z.email('Enter a valid email address').max(200),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+export interface BookingConfirmation {
+  id: string;
+  startUtc: string;
+  endUtc: string;
+  guestName: string;
+  guestEmail: string;
+  status: 'CONFIRMED' | 'CANCELLED';
+  manageToken: string;
+}
