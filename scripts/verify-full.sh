@@ -26,6 +26,10 @@ export PORT="3002"
 export API_PROXY_TARGET="http://127.0.0.1:3002"
 export WEB_PORT="5174"
 export BASE_URL_LOCAL="http://127.0.0.1:5174"
+export SMTP_HOST="127.0.0.1"
+export SMTP_PORT="1026"
+export SMTP_FROM="Agenda <noreply@agenda.local>"
+export MAILPIT_URL="http://127.0.0.1:8026"
 
 echo "verify-full: starting test Postgres and Keycloak..."
 docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" up -d --wait

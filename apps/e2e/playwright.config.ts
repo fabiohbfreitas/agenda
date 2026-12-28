@@ -46,6 +46,9 @@ export default defineConfig({
                 'postgresql://agenda:agenda_dev_password@localhost:5432/agenda?schema=public',
               KEYCLOAK_ISSUER: process.env.KEYCLOAK_ISSUER ?? 'http://localhost:8080/realms/agenda',
               KEYCLOAK_CLIENT_ID: process.env.KEYCLOAK_CLIENT_ID ?? 'agenda-web',
+              SMTP_HOST: process.env.SMTP_HOST ?? '127.0.0.1',
+              SMTP_PORT: process.env.SMTP_PORT ?? '1025',
+              SMTP_FROM: process.env.SMTP_FROM ?? 'Agenda <noreply@agenda.local>',
             },
           },
           {
