@@ -142,7 +142,7 @@ export function HomePage() {
     <section className="mx-auto max-w-2xl space-y-8 py-8 text-center sm:py-12">
       <div className="space-y-3">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Schedule meetings in any timezone
+          Book time in any timezone
         </h1>
         <p className="text-base text-muted-foreground">
           Share your availability and let guests pick a time.

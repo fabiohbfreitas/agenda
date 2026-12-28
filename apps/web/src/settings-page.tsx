@@ -293,7 +293,7 @@ function SettingsForm({
             <form.Field name="bufferMin">
               {(field) => (
                 <div className="space-y-1.5">
-                  <Label htmlFor="settings-buffer">Buffer between meetings (minutes)</Label>
+                  <Label htmlFor="settings-buffer">Buffer between bookings (minutes)</Label>
                   <Input
                     id="settings-buffer"
                     type="number"

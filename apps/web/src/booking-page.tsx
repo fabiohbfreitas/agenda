@@ -240,7 +240,7 @@ function BookingDialogForm({
             <Label htmlFor="guest-notes">Additional notes (optional)</Label>
             <Textarea
               id="guest-notes"
-              placeholder="Share anything that will help prepare for our meeting..."
+              placeholder="Share anything that will help prepare for your booking..."
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={slotTaken}
@@ -435,7 +435,7 @@ export function BookingPage({ username }: { username: string }) {
             <div className="space-y-2 text-sm text-muted-foreground">
               <p className="flex items-center gap-2">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="tabular-nums">{profile.slotDurationMin} min meeting</span>
+                <span className="tabular-nums">{profile.slotDurationMin} min booking</span>
               </p>
             </div>
 

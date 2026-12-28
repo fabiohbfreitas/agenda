@@ -16,7 +16,7 @@ test.describe('Public booking page', () => {
 
     await expect(page).toHaveURL(/\/demo/);
     await expect(page.getByRole('heading', { name: 'Demo Professional' })).toBeVisible();
-    await expect(page.getByText('30 min meeting')).toBeVisible();
+    await expect(page.getByText('30 min booking')).toBeVisible();
 
     await page.getByLabel('Timezone').selectOption('UTC');
     await expect(page.getByLabel('Timezone')).toHaveValue('UTC');

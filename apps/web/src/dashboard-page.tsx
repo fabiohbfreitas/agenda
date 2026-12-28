@@ -7,11 +7,15 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@agenda/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatInTimeZone } from 'date-fns-tz';
-import { AlertCircle, Check, Copy } from 'lucide-react';
+import { AlertCircle, Check, Copy, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 
@@ -281,17 +285,29 @@ export function DashboardPage() {
                 </div>
 
                 {scope === 'upcoming' && booking.status === 'CONFIRMED' && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="self-start sm:self-center"
-                    onClick={() => {
-                      setCancelError(null);
-                      setBookingToCancel(booking);
-                    }}
-                  >
-                    Cancel
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Actions for booking with ${booking.guestName}`}
+                        className="shrink-0 self-start sm:self-center"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        destructive
+                        onSelect={() => {
+                          setCancelError(null);
+                          setBookingToCancel(booking);
+                        }}
+                      >
+                        Cancel booking
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             ))}
@@ -314,7 +330,7 @@ export function DashboardPage() {
               <DialogHeader>
                 <DialogTitle>Cancel booking?</DialogTitle>
                 <DialogDescription>
-                  Cancel the meeting with {bookingToCancel.guestName} on{' '}
+                  Cancel the booking with {bookingToCancel.guestName} on{' '}
                   {formatInTimeZone(
                     new Date(bookingToCancel.startUtc),
                     hostTimezone,

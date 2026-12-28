@@ -192,7 +192,7 @@ export function ManageBookingPage({ token }: { token: string }) {
               {isConfirmed ? 'Confirmed' : 'Cancelled'}
             </span>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Meeting with {booking.host.name}
+              Booking with {booking.host.name}
             </h1>
             <p className="text-sm text-muted-foreground">/{booking.host.username}</p>
           </div>
@@ -339,7 +339,7 @@ export function ManageBookingPage({ token }: { token: string }) {
           <DialogHeader>
             <DialogTitle>Cancel this booking?</DialogTitle>
             <DialogDescription>
-              Your meeting with {booking.host.name} on {whenDate} at {whenTime} will be cancelled
+              Your booking with {booking.host.name} on {whenDate} at {whenTime} will be cancelled
               and both of you will receive an email notification.
             </DialogDescription>
           </DialogHeader>
