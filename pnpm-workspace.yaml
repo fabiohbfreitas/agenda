@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+
+# Ensure tools that peer-depend on Vite (Storybook, Tailwind plugin) use the Vite+ core.
+overrides:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
