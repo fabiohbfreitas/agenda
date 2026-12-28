@@ -24,7 +24,7 @@ import { Link } from '@tanstack/react-router';
 import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, CalendarDays, CheckCircle2, Clock, Globe } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -248,6 +248,7 @@ export function BookingPage({ username }: { username: string }) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => startOfDay(new Date()));
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
+  const [liveNotice, setLiveNotice] = useState(false);
 
   const rangeFrom = format(addDays(startOfMonth(month), -1), 'yyyy-MM-dd');
   const rangeTo = format(addDays(endOfMonth(month), 1), 'yyyy-MM-dd');
@@ -257,6 +258,29 @@ export function BookingPage({ username }: { username: string }) {
     queryFn: () => fetchPublicProfile(username),
     retry: false,
   });
+
+  useEffect(() => {
+    if (!profileQuery.isSuccess) return;
+    const source = new EventSource(
+      `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots/stream`,
+    );
+    let timeoutId: number | undefined;
+
+    const handleUpdate = () => {
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+      setLiveNotice(true);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => setLiveNotice(false), 4000);
+    };
+
+    source.addEventListener('slot.taken', handleUpdate);
+    source.addEventListener('slot.released', handleUpdate);
+
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      source.close();
+    };
+  }, [profileQuery.isSuccess, queryClient, username]);
 
   const slotsQuery = useQuery({
     queryKey: ['public-slots', username, rangeFrom, rangeTo],
@@ -365,9 +389,14 @@ export function BookingPage({ username }: { username: string }) {
 
           {/* Time slots */}
           <div className="flex min-h-[22rem] flex-col gap-3 p-6">
-            <h2 className="text-sm font-semibold">
-              {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">
+                {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+              </h2>
+              <span aria-live="polite" className="text-[11px] font-medium text-muted-foreground">
+                {liveNotice ? 'Availability updated' : ''}
+              </span>
+            </div>
 
             {slotsQuery.isPending && (
               <div className="space-y-2">
