@@ -55,6 +55,7 @@ export class PublicController {
       maxDaysAhead: host.maxDaysAhead,
       now: new Date(),
       rules: host.availabilityRules,
+      busyIntervals: host.busyIntervals,
     });
 
     return { slots };
