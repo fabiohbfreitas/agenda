@@ -1,4 +1,4 @@
-import { Button, Card } from '@agenda/ui';
+import { Button } from '@agenda/ui';
 import { useQuery } from '@tanstack/react-query';
 import {
   createRootRoute,
@@ -8,24 +8,16 @@ import {
   Outlet,
   useRouterState,
 } from '@tanstack/react-router';
-import { CalendarDays, Clock, Globe, LogOut, User } from 'lucide-react';
+import { CalendarDays, LogOut } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
 
 import { AvailabilityPage } from './availability-page';
 import { BookingPage } from './booking-page';
+import { DashboardPage } from './dashboard-page';
 import { ManageBookingPage } from './manage-booking-page';
 
 interface HealthResponse {
   status: string;
-}
-
-interface MeResponse {
-  id: string;
-  username: string;
-  name: string;
-  email: string;
-  timezone: string;
-  slotDurationMin: number;
 }
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
@@ -36,16 +28,6 @@ async function fetchHealth(): Promise<HealthResponse> {
     throw new Error(`Health check failed with status ${response.status}`);
   }
   return (await response.json()) as HealthResponse;
-}
-
-async function fetchMe(accessToken: string): Promise<MeResponse> {
-  const response = await fetch(`${apiBaseUrl}/me`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
-  }
-  return (await response.json()) as MeResponse;
 }
 
 function RootLayout() {
@@ -150,96 +132,6 @@ export function HomePage() {
   );
 }
 
-function DashboardPage() {
-  const auth = useAuth();
-  const accessToken = auth.user?.access_token;
-
-  const me = useQuery({
-    queryKey: ['me'],
-    queryFn: () => fetchMe(accessToken ?? ''),
-    enabled: auth.isAuthenticated && Boolean(accessToken),
-    retry: false,
-  });
-
-  if (auth.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading session...</p>;
-  }
-
-  if (!auth.isAuthenticated) {
-    return (
-      <Card className="mx-auto max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Sign in to manage your scheduling profile.</p>
-        <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
-      </Card>
-    );
-  }
-
-  return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Your scheduling profile and booking settings.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {me.isSuccess && (
-            <Button asChild variant="secondary">
-              <Link to="/$username" params={{ username: me.data.username }}>
-                View booking page
-              </Link>
-            </Button>
-          )}
-          <Button asChild variant="primary">
-            <Link to="/app/availability">Edit availability</Link>
-          </Button>
-        </div>
-      </div>
-
-      {me.isPending && <Card className="h-32 animate-pulse bg-muted/40" />}
-      {me.isError && (
-        <Card className="border-danger/30 bg-danger-muted/50 text-sm text-danger">
-          Could not load your profile. Please try again.
-        </Card>
-      )}
-      {me.isSuccess && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
-              Name
-            </div>
-            <p className="text-base font-medium">{me.data.name}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              Username
-            </div>
-            <p className="text-base font-medium">/{me.data.username}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              Timezone
-            </div>
-            <p className="text-base font-medium">{me.data.timezone}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              Slot duration
-            </div>
-            <p className="text-base font-medium tabular-nums">{me.data.slotDurationMin} min</p>
-          </Card>
-        </div>
-      )}
-    </section>
-  );
-}
-
 const rootRoute = createRootRoute({ component: RootLayout });
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -256,21 +148,20 @@ const availabilityRoute = createRoute({
   path: '/app/availability',
   component: AvailabilityPage,
 });
-const publicBookingRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/$username',
-  component: function PublicBookingRoute() {
-    const { username } = publicBookingRoute.useParams();
-    return <BookingPage username={username} />;
-  },
-});
-
 const manageBookingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/booking/$token',
   component: function ManageBookingRoute() {
     const { token } = manageBookingRoute.useParams();
     return <ManageBookingPage token={token} />;
+  },
+});
+const publicBookingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/$username',
+  component: function PublicBookingRoute() {
+    const { username } = publicBookingRoute.useParams();
+    return <BookingPage username={username} />;
   },
 });
 
