@@ -22,7 +22,7 @@ COPY realm.prod.json /opt/keycloak/data/import/realm.json
 COPY --chmod=755 entrypoint.sh /opt/keycloak/entrypoint.sh
 
 # Keep total RSS (heap + metaspace + GC + native) under Render Free's 512 MiB limit.
-ENV JAVA_OPTS_APPEND="-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+ENV JAVA_OPTS_APPEND="-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:MaxDirectMemorySize=32m -XX:TieredStopAtLevel=1"
 ENV KC_DB=postgres
 ENV KC_DB_SCHEMA=keycloak
 ENV KC_DB_POOL_INITIAL_SIZE=1

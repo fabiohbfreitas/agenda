@@ -29,7 +29,7 @@ services:
       - key: KC_BOOTSTRAP_ADMIN_PASSWORD
         generateValue: true
       - key: JAVA_OPTS_APPEND
-        value: -Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+        value: -Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:MaxDirectMemorySize=32m -XX:TieredStopAtLevel=1
 
   - type: web
     name: agenda-api
