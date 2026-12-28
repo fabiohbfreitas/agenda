@@ -1,9 +1,28 @@
-import { groupSlotsByDate, type TimeSlot } from '@agenda/contracts';
-import { Button, Calendar, Card, Label } from '@agenda/ui';
-import { useQuery } from '@tanstack/react-query';
+import {
+  createBookingSchema,
+  groupSlotsByDate,
+  type BookingConfirmation,
+  type CreateBookingInput,
+  type TimeSlot,
+} from '@agenda/contracts';
+import {
+  Button,
+  Calendar,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@agenda/ui';
+import { useForm } from '@tanstack/react-form';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
-import { AlertCircle, Clock, Globe } from 'lucide-react';
+import { AlertCircle, CalendarDays, CheckCircle2, Clock, Globe } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
@@ -17,6 +36,12 @@ interface PublicProfile {
 
 interface SlotsResponse {
   slots: TimeSlot[];
+}
+
+class BookingConflictError extends Error {
+  constructor() {
+    super('CONFLICT');
+  }
 }
 
 function getSupportedTimezones(): string[] {
@@ -52,15 +77,177 @@ async function fetchSlots(username: string, from: string, to: string): Promise<S
   return (await response.json()) as SlotsResponse;
 }
 
+async function createBooking(
+  username: string,
+  input: CreateBookingInput,
+): Promise<BookingConfirmation> {
+  const response = await fetch(`${apiBaseUrl}/public/${encodeURIComponent(username)}/bookings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (response.status === 409) {
+    throw new BookingConflictError();
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to book slot (${response.status})`);
+  }
+  return (await response.json()) as BookingConfirmation;
+}
+
+function BookingDialogForm({
+  profile,
+  slot,
+  visitorTimezone,
+  onConfirmed,
+  onConflict,
+}: {
+  profile: PublicProfile;
+  slot: TimeSlot;
+  visitorTimezone: string;
+  onConfirmed: (confirmation: BookingConfirmation) => void;
+  onConflict: () => void;
+}) {
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: (input: CreateBookingInput) => createBooking(profile.username, input),
+    onSuccess: (confirmation) => {
+      setFormError(null);
+      onConfirmed(confirmation);
+    },
+    onError: (error) => {
+      if (error instanceof BookingConflictError) {
+        setFormError('This time slot was just booked. Please pick another time.');
+        onConflict();
+      } else {
+        setFormError('Could not complete your booking. Please try again.');
+      }
+    },
+  });
+
+  const form = useForm({
+    defaultValues: {
+      guestName: '',
+      guestEmail: '',
+      notes: '',
+    },
+    onSubmit: async ({ value }) => {
+      const payload = {
+        startUtc: slot.startUtc,
+        guestName: value.guestName,
+        guestEmail: value.guestEmail,
+        ...(value.notes.trim() ? { notes: value.notes } : {}),
+      };
+      const parsed = createBookingSchema.safeParse(payload);
+      if (!parsed.success) {
+        setFormError(parsed.error.issues[0]?.message ?? 'Please check your details.');
+        return;
+      }
+      setFormError(null);
+      await mutation.mutateAsync(parsed.data);
+    },
+  });
+
+  const formattedDate = formatInTimeZone(
+    new Date(slot.startUtc),
+    visitorTimezone,
+    'EEE, MMM d, yyyy',
+  );
+  const formattedTime = formatInTimeZone(new Date(slot.startUtc), visitorTimezone, 'HH:mm');
+
+  return (
+    <form
+      className="mt-4 space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      <div className="flex items-center gap-3 rounded-base border border-border bg-muted/50 px-3.5 py-2.5 text-sm">
+        <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="tabular-nums">
+          <p className="font-medium">{formattedDate}</p>
+          <p className="text-xs text-muted-foreground">
+            {formattedTime} · {profile.slotDurationMin} min · {visitorTimezone.replaceAll('_', ' ')}
+          </p>
+        </div>
+      </div>
+
+      {formError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3 py-2.5 text-sm text-danger"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{formError}</span>
+        </div>
+      )}
+
+      <form.Field name="guestName">
+        {(field) => (
+          <div className="space-y-1.5">
+            <Label htmlFor="guest-name">Your name</Label>
+            <Input
+              id="guest-name"
+              placeholder="Jane Doe"
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+              required
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="guestEmail">
+        {(field) => (
+          <div className="space-y-1.5">
+            <Label htmlFor="guest-email">Email address</Label>
+            <Input
+              id="guest-email"
+              type="email"
+              placeholder="jane@example.com"
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+              required
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <form.Field name="notes">
+        {(field) => (
+          <div className="space-y-1.5">
+            <Label htmlFor="guest-notes">Additional notes (optional)</Label>
+            <Textarea
+              id="guest-notes"
+              placeholder="Share anything that will help prepare for our meeting..."
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+            />
+          </div>
+        )}
+      </form.Field>
+
+      <Button type="submit" className="w-full" disabled={mutation.isPending}>
+        {mutation.isPending ? 'Confirming...' : 'Confirm booking'}
+      </Button>
+    </form>
+  );
+}
+
 export function BookingPage({ username }: { username: string }) {
+  const queryClient = useQueryClient();
   const timezones = useMemo(() => getSupportedTimezones(), []);
   const [visitorTimezone, setVisitorTimezone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   );
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => startOfDay(new Date()));
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
 
-  // Pad range by 1 day on each side so visitor timezones crossing midnight never miss slots.
   const rangeFrom = format(addDays(startOfMonth(month), -1), 'yyyy-MM-dd');
   const rangeTo = format(addDays(endOfMonth(month), 1), 'yyyy-MM-dd');
 
@@ -84,8 +271,14 @@ export function BookingPage({ username }: { username: string }) {
 
   const selectedKey = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : undefined;
   const daySlots = selectedKey ? (groupedSlots[selectedKey] ?? []) : [];
-
   const availableDates = useMemo(() => new Set(Object.keys(groupedSlots)), [groupedSlots]);
+
+  const handleCloseDialog = (open: boolean) => {
+    if (!open) {
+      setSelectedSlot(null);
+      setConfirmation(null);
+    }
+  };
 
   if (profileQuery.isPending) {
     return <Card className="h-[26rem] animate-pulse bg-muted/40" />;
@@ -112,95 +305,159 @@ export function BookingPage({ username }: { username: string }) {
   const initial = (profile.name[0] ?? profile.username[0] ?? '?').toUpperCase();
 
   return (
-    <Card className="overflow-hidden p-0">
-      <div className="grid divide-y divide-border lg:grid-cols-[260px_1fr_240px] lg:divide-x lg:divide-y-0">
-        {/* Host info */}
-        <aside className="flex flex-col gap-5 p-6">
-          <div className="space-y-3">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-              {initial}
+    <>
+      <Card className="overflow-hidden p-0">
+        <div className="grid divide-y divide-border lg:grid-cols-[260px_1fr_240px] lg:divide-x lg:divide-y-0">
+          {/* Host info */}
+          <aside className="flex flex-col gap-5 p-6">
+            <div className="space-y-3">
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                {initial}
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">/{profile.username}</p>
+                <h1 className="text-xl font-semibold tracking-tight">{profile.name}</h1>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">/{profile.username}</p>
-              <h1 className="text-xl font-semibold tracking-tight">{profile.name}</h1>
+
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">{profile.slotDurationMin} min meeting</span>
+              </p>
             </div>
+
+            <div className="mt-auto space-y-1.5 pt-4">
+              <Label htmlFor="visitor-timezone" className="flex items-center gap-1.5 text-xs">
+                <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                Timezone
+              </Label>
+              <select
+                id="visitor-timezone"
+                value={visitorTimezone}
+                onChange={(event) => setVisitorTimezone(event.target.value)}
+                className="h-9 w-full cursor-pointer rounded-base border border-border bg-surface px-2.5 text-xs text-foreground shadow-2xs transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {timezones.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </aside>
+
+          {/* Calendar */}
+          <div className="flex min-h-[22rem] items-center justify-center p-6">
+            <Calendar
+              mode="single"
+              month={month}
+              onMonthChange={setMonth}
+              selected={selectedDate}
+              onSelect={setSelectedDate}
+              disabled={(date) =>
+                date < startOfDay(new Date()) ||
+                (slotsQuery.isSuccess && !availableDates.has(format(date, 'yyyy-MM-dd')))
+              }
+            />
           </div>
 
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <p className="flex items-center gap-2">
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{profile.slotDurationMin} min meeting</span>
-            </p>
-          </div>
+          {/* Time slots */}
+          <div className="flex min-h-[22rem] flex-col gap-3 p-6">
+            <h2 className="text-sm font-semibold">
+              {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+            </h2>
 
-          <div className="mt-auto space-y-1.5 pt-4">
-            <Label htmlFor="visitor-timezone" className="flex items-center gap-1.5 text-xs">
-              <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-              Timezone
-            </Label>
-            <select
-              id="visitor-timezone"
-              value={visitorTimezone}
-              onChange={(event) => setVisitorTimezone(event.target.value)}
-              className="h-9 w-full rounded-base border border-border bg-surface px-2.5 text-xs text-foreground shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {timezones.map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz.replaceAll('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </div>
-        </aside>
+            {slotsQuery.isPending && (
+              <div className="space-y-2">
+                <div className="h-9 animate-pulse rounded-base bg-muted" />
+                <div className="h-9 animate-pulse rounded-base bg-muted" />
+                <div className="h-9 animate-pulse rounded-base bg-muted" />
+              </div>
+            )}
 
-        {/* Calendar */}
-        <div className="flex items-center justify-center p-6">
-          <Calendar
-            mode="single"
-            month={month}
-            onMonthChange={setMonth}
-            selected={selectedDate}
-            onSelect={setSelectedDate}
-            disabled={(date) =>
-              date < startOfDay(new Date()) ||
-              (slotsQuery.isSuccess && !availableDates.has(format(date, 'yyyy-MM-dd')))
-            }
-          />
+            {slotsQuery.isError && (
+              <p className="text-sm text-danger">Could not load available times.</p>
+            )}
+
+            {slotsQuery.isSuccess && daySlots.length === 0 && (
+              <p className="text-sm text-muted-foreground">No available times for this day.</p>
+            )}
+
+            {slotsQuery.isSuccess && daySlots.length > 0 && (
+              <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+                {daySlots.map((slot) => {
+                  const isSelected = selectedSlot?.startUtc === slot.startUtc;
+                  return (
+                    <Button
+                      key={slot.startUtc}
+                      variant={isSelected ? 'primary' : 'secondary'}
+                      aria-pressed={isSelected}
+                      className="w-full tabular-nums"
+                      onClick={() => {
+                        setConfirmation(null);
+                        setSelectedSlot(slot);
+                      }}
+                    >
+                      {formatInTimeZone(new Date(slot.startUtc), visitorTimezone, 'HH:mm')}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
+      </Card>
 
-        {/* Time slots */}
-        <div className="flex flex-col gap-3 p-6">
-          <h2 className="text-sm font-semibold">
-            {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
-          </h2>
-
-          {slotsQuery.isPending && (
-            <div className="space-y-2">
-              <div className="h-9 animate-pulse rounded-base bg-muted" />
-              <div className="h-9 animate-pulse rounded-base bg-muted" />
-              <div className="h-9 animate-pulse rounded-base bg-muted" />
+      <Dialog open={selectedSlot !== null} onOpenChange={handleCloseDialog}>
+        <DialogContent>
+          {confirmation ? (
+            <div className="space-y-4 text-center">
+              <div className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-success-muted text-success">
+                <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <DialogHeader className="pr-0">
+                <DialogTitle>Booking confirmed</DialogTitle>
+                <DialogDescription>
+                  You are scheduled with {profile.name} on{' '}
+                  {formatInTimeZone(
+                    new Date(confirmation.startUtc),
+                    visitorTimezone,
+                    "EEE, MMM d 'at' HH:mm",
+                  )}{' '}
+                  ({visitorTimezone.replaceAll('_', ' ')}).
+                </DialogDescription>
+              </DialogHeader>
+              <Button className="w-full" onClick={() => handleCloseDialog(false)}>
+                Done
+              </Button>
             </div>
+          ) : (
+            selectedSlot && (
+              <>
+                <DialogHeader>
+                  <DialogTitle>Book with {profile.name}</DialogTitle>
+                  <DialogDescription>
+                    Enter your details to reserve this time slot.
+                  </DialogDescription>
+                </DialogHeader>
+                <BookingDialogForm
+                  profile={profile}
+                  slot={selectedSlot}
+                  visitorTimezone={visitorTimezone}
+                  onConfirmed={(result) => {
+                    setConfirmation(result);
+                    void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+                  }}
+                  onConflict={() => {
+                    void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+                  }}
+                />
+              </>
+            )
           )}
-
-          {slotsQuery.isError && (
-            <p className="text-sm text-danger">Could not load available times.</p>
-          )}
-
-          {slotsQuery.isSuccess && daySlots.length === 0 && (
-            <p className="text-sm text-muted-foreground">No available times for this day.</p>
-          )}
-
-          {slotsQuery.isSuccess && daySlots.length > 0 && (
-            <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
-              {daySlots.map((slot) => (
-                <Button key={slot.startUtc} variant="secondary" className="w-full tabular-nums">
-                  {formatInTimeZone(new Date(slot.startUtc), visitorTimezone, 'HH:mm')}
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </Card>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
