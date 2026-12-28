@@ -27,6 +27,15 @@ export interface MailerService {
 
 export const MAILER_SERVICE = Symbol('MAILER_SERVICE');
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function formatWhenHost(startUtc: Date, hostTimezone: string, locale: SupportedLocale): string {
   if (locale === 'pt-BR') {
     return formatInTimeZone(startUtc, hostTimezone, "EEE, d 'de' MMM 'de' yyyy 'às' HH:mm", {
@@ -100,24 +109,28 @@ export class SmtpMailerService implements MailerService {
           `Cancel or reschedule: ${manageUrl}`,
         ].join('\n');
 
+    const safeHostName = escapeHtml(payload.hostName);
+    const safeNotes = payload.notes ? escapeHtml(payload.notes) : null;
+    const safeManageUrl = escapeHtml(manageUrl);
+
     const html = isPtBr
       ? `
       <div style="font-family: system-ui, -apple-system, sans-serif; color: #18181b; line-height: 1.5;">
         <h2 style="margin: 0 0 12px;">Agendamento confirmado</h2>
-        <p>Seu agendamento com <strong>${payload.hostName}</strong> está confirmado para <strong>${whenHost}</strong> (${payload.hostTimezone}).</p>
-        ${payload.notes ? `<p><strong>Observações:</strong> ${payload.notes}</p>` : ''}
+        <p>Seu agendamento com <strong>${safeHostName}</strong> está confirmado para <strong>${whenHost}</strong> (${payload.hostTimezone}).</p>
+        ${safeNotes ? `<p><strong>Observações:</strong> ${safeNotes}</p>` : ''}
         <p style="margin-top: 20px;">
-          <a href="${manageUrl}" style="display:inline-block;padding:10px 16px;background:#18181b;color:#fff;text-decoration:none;border-radius:6px;">Gerenciar agendamento</a>
+          <a href="${safeManageUrl}" style="display:inline-block;padding:10px 16px;background:#18181b;color:#fff;text-decoration:none;border-radius:6px;">Gerenciar agendamento</a>
         </p>
       </div>
     `
       : `
       <div style="font-family: system-ui, -apple-system, sans-serif; color: #18181b; line-height: 1.5;">
         <h2 style="margin: 0 0 12px;">Booking confirmed</h2>
-        <p>Your booking with <strong>${payload.hostName}</strong> is confirmed for <strong>${whenHost}</strong> (${payload.hostTimezone}).</p>
-        ${payload.notes ? `<p><strong>Notes:</strong> ${payload.notes}</p>` : ''}
+        <p>Your booking with <strong>${safeHostName}</strong> is confirmed for <strong>${whenHost}</strong> (${payload.hostTimezone}).</p>
+        ${safeNotes ? `<p><strong>Notes:</strong> ${safeNotes}</p>` : ''}
         <p style="margin-top: 20px;">
-          <a href="${manageUrl}" style="display:inline-block;padding:10px 16px;background:#18181b;color:#fff;text-decoration:none;border-radius:6px;">Manage booking</a>
+          <a href="${safeManageUrl}" style="display:inline-block;padding:10px 16px;background:#18181b;color:#fff;text-decoration:none;border-radius:6px;">Manage booking</a>
         </p>
       </div>
     `;
@@ -157,17 +170,18 @@ export class SmtpMailerService implements MailerService {
           `Your booking with ${payload.hostName} scheduled for ${whenHost} (${payload.hostTimezone}) has been cancelled.`,
         ].join('\n');
 
+    const safeHostName = escapeHtml(payload.hostName);
     const html = isPtBr
       ? `
       <div style="font-family: system-ui, -apple-system, sans-serif; color: #18181b; line-height: 1.5;">
         <h2 style="margin: 0 0 12px;">Agendamento cancelado</h2>
-        <p>Seu agendamento com <strong>${payload.hostName}</strong> marcado para <strong>${whenHost}</strong> (${payload.hostTimezone}) foi cancelado.</p>
+        <p>Seu agendamento com <strong>${safeHostName}</strong> marcado para <strong>${whenHost}</strong> (${payload.hostTimezone}) foi cancelado.</p>
       </div>
     `
       : `
       <div style="font-family: system-ui, -apple-system, sans-serif; color: #18181b; line-height: 1.5;">
         <h2 style="margin: 0 0 12px;">Booking cancelled</h2>
-        <p>Your booking with <strong>${payload.hostName}</strong> scheduled for <strong>${whenHost}</strong> (${payload.hostTimezone}) has been cancelled.</p>
+        <p>Your booking with <strong>${safeHostName}</strong> scheduled for <strong>${whenHost}</strong> (${payload.hostTimezone}) has been cancelled.</p>
       </div>
     `;
 
