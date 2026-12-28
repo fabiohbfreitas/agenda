@@ -1,0 +1,366 @@
+import { groupSlotsByDate, type ManagedBooking, type TimeSlot } from '@agenda/contracts';
+import {
+  Button,
+  Calendar,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@agenda/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
+import { formatInTimeZone } from 'date-fns-tz';
+import { AlertCircle, CalendarDays, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+
+const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
+
+interface SlotsResponse {
+  slots: TimeSlot[];
+}
+
+async function fetchManagedBooking(token: string): Promise<ManagedBooking> {
+  const response = await fetch(`${apiBaseUrl}/bookings/manage/${encodeURIComponent(token)}`);
+  if (response.status === 404) {
+    throw new Error('NOT_FOUND');
+  }
+  if (!response.ok) {
+    throw new Error(`Failed to load booking (${response.status})`);
+  }
+  return (await response.json()) as ManagedBooking;
+}
+
+async function cancelManagedBooking(token: string): Promise<ManagedBooking> {
+  const response = await fetch(
+    `${apiBaseUrl}/bookings/manage/${encodeURIComponent(token)}/cancel`,
+    {
+      method: 'POST',
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to cancel booking (${response.status})`);
+  }
+  return (await response.json()) as ManagedBooking;
+}
+
+async function rescheduleManagedBooking(token: string, startUtc: string): Promise<ManagedBooking> {
+  const response = await fetch(
+    `${apiBaseUrl}/bookings/manage/${encodeURIComponent(token)}/reschedule`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ startUtc }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to reschedule booking (${response.status})`);
+  }
+  return (await response.json()) as ManagedBooking;
+}
+
+async function fetchSlots(username: string, from: string, to: string): Promise<SlotsResponse> {
+  const params = new URLSearchParams({ from, to });
+  const response = await fetch(
+    `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots?${params.toString()}`,
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to load slots (${response.status})`);
+  }
+  return (await response.json()) as SlotsResponse;
+}
+
+export function ManageBookingPage({ token }: { token: string }) {
+  const queryClient = useQueryClient();
+  const visitorTimezone = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    [],
+  );
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => startOfDay(new Date()));
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const bookingQuery = useQuery({
+    queryKey: ['managed-booking', token],
+    queryFn: () => fetchManagedBooking(token),
+    retry: false,
+  });
+
+  const rangeFrom = format(addDays(startOfMonth(month), -1), 'yyyy-MM-dd');
+  const rangeTo = format(addDays(endOfMonth(month), 1), 'yyyy-MM-dd');
+  const hostUsername = bookingQuery.data?.host.username;
+
+  const slotsQuery = useQuery({
+    queryKey: ['reschedule-slots', hostUsername, rangeFrom, rangeTo],
+    queryFn: () => fetchSlots(hostUsername ?? '', rangeFrom, rangeTo),
+    enabled: rescheduleOpen && Boolean(hostUsername),
+    retry: false,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => cancelManagedBooking(token),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['managed-booking', token], updated);
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', updated.host.username] });
+      setCancelDialogOpen(false);
+      setRescheduleOpen(false);
+      setActionError(null);
+      setNotice('Booking cancelled.');
+    },
+    onError: () => {
+      setActionError('Could not cancel this booking. Please try again.');
+    },
+  });
+
+  const rescheduleMutation = useMutation({
+    mutationFn: (startUtc: string) => rescheduleManagedBooking(token, startUtc),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['managed-booking', token], updated);
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', updated.host.username] });
+      void queryClient.invalidateQueries({ queryKey: ['reschedule-slots', updated.host.username] });
+      setRescheduleOpen(false);
+      setSelectedSlot(null);
+      setActionError(null);
+      setNotice('Booking rescheduled.');
+    },
+    onError: () => {
+      setActionError('Could not reschedule to that time. Please pick another slot.');
+      void queryClient.invalidateQueries({ queryKey: ['reschedule-slots', hostUsername] });
+    },
+  });
+
+  const groupedSlots = useMemo(() => {
+    if (!slotsQuery.data) return {};
+    return groupSlotsByDate(slotsQuery.data.slots, visitorTimezone);
+  }, [slotsQuery.data, visitorTimezone]);
+
+  const selectedKey = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : undefined;
+  const daySlots = selectedKey ? (groupedSlots[selectedKey] ?? []) : [];
+  const availableDates = useMemo(() => new Set(Object.keys(groupedSlots)), [groupedSlots]);
+
+  if (bookingQuery.isPending) {
+    return <Card className="mx-auto h-64 max-w-2xl animate-pulse bg-muted/40" />;
+  }
+
+  if (bookingQuery.isError) {
+    const isNotFound = bookingQuery.error.message === 'NOT_FOUND';
+    return (
+      <Card className="mx-auto max-w-md space-y-3 text-center">
+        <AlertCircle className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
+        <h1 className="text-xl font-semibold tracking-tight">
+          {isNotFound ? 'Booking not found' : 'Could not load booking'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {isNotFound ? 'This management link is invalid or expired.' : 'Please try again later.'}
+        </p>
+      </Card>
+    );
+  }
+
+  const booking = bookingQuery.data;
+  const isConfirmed = booking.status === 'CONFIRMED';
+  const whenDate = formatInTimeZone(
+    new Date(booking.startUtc),
+    visitorTimezone,
+    'EEE, MMM d, yyyy',
+  );
+  const whenTime = formatInTimeZone(new Date(booking.startUtc), visitorTimezone, 'HH:mm');
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Card className="space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <span
+              className={
+                isConfirmed
+                  ? 'inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2.5 py-0.5 text-xs font-medium text-success'
+                  : 'inline-flex items-center gap-1.5 rounded-full bg-danger-muted px-2.5 py-0.5 text-xs font-medium text-danger'
+              }
+            >
+              {isConfirmed ? (
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isConfirmed ? 'Confirmed' : 'Cancelled'}
+            </span>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Meeting with {booking.host.name}
+            </h1>
+            <p className="text-sm text-muted-foreground">/{booking.host.username}</p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 rounded-base border border-border bg-muted/40 p-4 text-sm sm:grid-cols-2">
+          <p className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <span className="tabular-nums">
+              {whenDate} at {whenTime}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <span className="tabular-nums">
+              {booking.host.slotDurationMin} min · {visitorTimezone.replaceAll('_', ' ')}
+            </span>
+          </p>
+        </div>
+
+        {booking.notes && (
+          <div className="space-y-1 text-sm">
+            <p className="font-medium">Notes</p>
+            <p className="text-muted-foreground">{booking.notes}</p>
+          </div>
+        )}
+
+        {notice && (
+          <div
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-base border border-success/30 bg-success-muted px-3.5 py-2.5 text-sm text-success"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{notice}</span>
+          </div>
+        )}
+
+        {actionError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3.5 py-2.5 text-sm text-danger"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{actionError}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          {isConfirmed ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setNotice(null);
+                  setActionError(null);
+                  setRescheduleOpen((open) => !open);
+                }}
+              >
+                {rescheduleOpen ? 'Close reschedule' : 'Reschedule'}
+              </Button>
+              <Button variant="danger" onClick={() => setCancelDialogOpen(true)}>
+                Cancel booking
+              </Button>
+            </>
+          ) : (
+            <Button asChild>
+              <Link to="/$username" params={{ username: booking.host.username }}>
+                Book a new time
+              </Link>
+            </Button>
+          )}
+        </div>
+      </Card>
+
+      {isConfirmed && rescheduleOpen && (
+        <Card className="space-y-5">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight">Choose a new time</h2>
+            <p className="text-sm text-muted-foreground">
+              Select a date and available slot to move this booking.
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-[1fr_200px]">
+            <div className="flex min-h-[20rem] items-center justify-center">
+              <Calendar
+                mode="single"
+                month={month}
+                onMonthChange={setMonth}
+                selected={selectedDate}
+                onSelect={(date) => {
+                  setSelectedDate(date);
+                  setSelectedSlot(null);
+                }}
+                disabled={(date) =>
+                  date < startOfDay(new Date()) ||
+                  (slotsQuery.isSuccess && !availableDates.has(format(date, 'yyyy-MM-dd')))
+                }
+              />
+            </div>
+
+            <div className="flex min-h-[20rem] flex-col gap-2">
+              <h3 className="text-sm font-semibold">
+                {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+              </h3>
+              {slotsQuery.isPending && <div className="h-9 animate-pulse rounded-base bg-muted" />}
+              {slotsQuery.isSuccess && daySlots.length === 0 && (
+                <p className="text-sm text-muted-foreground">No available times for this day.</p>
+              )}
+              {slotsQuery.isSuccess && daySlots.length > 0 && (
+                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                  {daySlots.map((slot) => {
+                    const isSelected = selectedSlot?.startUtc === slot.startUtc;
+                    return (
+                      <Button
+                        key={slot.startUtc}
+                        variant={isSelected ? 'primary' : 'secondary'}
+                        aria-pressed={isSelected}
+                        className="w-full tabular-nums"
+                        onClick={() => setSelectedSlot(slot)}
+                      >
+                        {formatInTimeZone(new Date(slot.startUtc), visitorTimezone, 'HH:mm')}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              disabled={!selectedSlot || rescheduleMutation.isPending}
+              onClick={() => {
+                if (selectedSlot) {
+                  rescheduleMutation.mutate(selectedSlot.startUtc);
+                }
+              }}
+            >
+              {rescheduleMutation.isPending ? 'Rescheduling...' : 'Confirm new time'}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel this booking?</DialogTitle>
+            <DialogDescription>
+              Your meeting with {booking.host.name} on {whenDate} at {whenTime} will be cancelled
+              and both of you will receive an email notification.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>
+              Keep booking
+            </Button>
+            <Button
+              variant="danger"
+              disabled={cancelMutation.isPending}
+              onClick={() => cancelMutation.mutate()}
+            >
+              {cancelMutation.isPending ? 'Cancelling...' : 'Confirm cancellation'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

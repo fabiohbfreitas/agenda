@@ -20,6 +20,7 @@ import {
 } from '@agenda/ui';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, CalendarDays, CheckCircle2, Clock, Globe } from 'lucide-react';
@@ -428,9 +429,16 @@ export function BookingPage({ username }: { username: string }) {
                   ({visitorTimezone.replaceAll('_', ' ')}).
                 </DialogDescription>
               </DialogHeader>
-              <Button className="w-full" onClick={() => handleCloseDialog(false)}>
-                Done
-              </Button>
+              <div className="flex flex-col gap-2">
+                <Button asChild variant="secondary" className="w-full">
+                  <Link to="/booking/$token" params={{ token: confirmation.manageToken }}>
+                    Manage booking
+                  </Link>
+                </Button>
+                <Button className="w-full" onClick={() => handleCloseDialog(false)}>
+                  Done
+                </Button>
+              </div>
             </div>
           ) : (
             selectedSlot && (

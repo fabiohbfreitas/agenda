@@ -13,6 +13,7 @@ import { useAuth } from 'react-oidc-context';
 
 import { AvailabilityPage } from './availability-page';
 import { BookingPage } from './booking-page';
+import { ManageBookingPage } from './manage-booking-page';
 
 interface HealthResponse {
   status: string;
@@ -264,10 +265,20 @@ const publicBookingRoute = createRoute({
   },
 });
 
+const manageBookingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/booking/$token',
+  component: function ManageBookingRoute() {
+    const { token } = manageBookingRoute.useParams();
+    return <ManageBookingPage token={token} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   dashboardRoute,
   availabilityRoute,
+  manageBookingRoute,
   publicBookingRoute,
 ]);
 
