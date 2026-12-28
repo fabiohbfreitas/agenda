@@ -19,11 +19,11 @@ pnpm vp run dev     # sobe web e API em modo desenvolvimento
 
 ## Validação
 
-| Comando | O que faz |
-|---|---|
-| `pnpm vp check` | Formatação, lint e checagem de tipos |
-| `pnpm vp run verify` | `check` + testes + build de todos os pacotes (sem Docker) |
-| `pnpm vp run verify:full` | `verify` + testes E2E com Playwright |
+| Comando                   | O que faz                                                 |
+| ------------------------- | --------------------------------------------------------- |
+| `pnpm vp check`           | Formatação, lint e checagem de tipos                      |
+| `pnpm vp run verify`      | `check` + testes + build de todos os pacotes (sem Docker) |
+| `pnpm vp run verify:full` | `verify` + testes E2E com Playwright                      |
 
 ## Licença
 
