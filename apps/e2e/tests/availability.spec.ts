@@ -18,8 +18,16 @@ test.describe('Weekly availability', () => {
     await saturdaySwitch.click();
     await expect(saturdaySwitch).toBeChecked();
 
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByText('Saved')).toBeVisible();
+    const [saveResponse] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes('/me/availability') && res.request().method() === 'PUT',
+      ),
+      page.getByRole('button', { name: 'Save changes' }).click(),
+    ]);
+    expect(saveResponse.status()).toBe(200);
+    const savedBody = (await saveResponse.json()) as { rules: Array<{ weekday: number }> };
+    expect(savedBody.rules.some((r) => r.weekday === 6)).toBe(true);
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Toggle Saturday' })).toBeChecked();
