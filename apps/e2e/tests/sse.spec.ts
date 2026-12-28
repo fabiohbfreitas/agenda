@@ -21,11 +21,13 @@ test.describe('Real-time slot updates (SSE)', () => {
       await expect(hostPage).toHaveURL(/\/app/);
       await expect(hostPage.getByText('/demo')).toBeVisible();
 
-      // Guest opens /demo, selects tomorrow (always has a full set of weekday/override-free slots)
-      // and opens the booking dialog for a distinct slot.
+      // Guest opens /demo, switches to UTC so button labels are deterministic in any CI timezone,
+      // selects tomorrow, and opens the booking dialog for a distinct slot.
       await guestPage.goto('/demo');
+      await guestPage.getByLabel('Timezone').selectOption('UTC');
+
       const tomorrow = new Date(Date.now() + 86_400_000);
-      const tomorrowStr = tomorrow.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      const tomorrowStr = tomorrow.toISOString().slice(0, 10);
       const dayNumber = String(Number(tomorrowStr.slice(8, 10)));
 
       const dayButton = guestPage
@@ -47,7 +49,7 @@ test.describe('Real-time slot updates (SSE)', () => {
 
       const initialCount = await slotButtons.count();
       const targetTimeLabel = new Date(targetSlot ?? '').toLocaleTimeString('en-GB', {
-        timeZone: 'America/Sao_Paulo',
+        timeZone: 'UTC',
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
@@ -69,9 +71,7 @@ test.describe('Real-time slot updates (SSE)', () => {
 
       // Dialog immediately informs the user, disables inputs and replaces Confirm.
       await expect(
-        dialog.getByText(
-          'This time slot was just booked by someone else. Please choose another time.',
-        ),
+        dialog.getByText('This time slot is no longer available. Please choose another time.'),
       ).toBeVisible();
       await expect(dialog.getByLabel('Your name')).toBeDisabled();
       await expect(dialog.getByLabel('Email address')).toBeDisabled();
