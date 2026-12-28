@@ -32,6 +32,7 @@ export interface UpdateUserProfileInput {
 export interface UsersRepository {
   findOrCreateFromAuth(auth: AuthUser): Promise<UserProfile>;
   updateProfile(keycloakId: string, input: UpdateUserProfileInput): Promise<UserProfile>;
+  deleteByKeycloakId(keycloakId: string): Promise<void>;
 }
 
 export const USERS_REPOSITORY = Symbol('USERS_REPOSITORY');
@@ -114,6 +115,12 @@ export class PrismaUsersRepository implements UsersRepository {
     return this.prisma.user.update({
       where: { keycloakId },
       data,
+    });
+  }
+
+  async deleteByKeycloakId(keycloakId: string): Promise<void> {
+    await this.prisma.user.deleteMany({
+      where: { keycloakId },
     });
   }
 }

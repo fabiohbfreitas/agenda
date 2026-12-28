@@ -1,39 +1,24 @@
+import { DEFAULT_USER_SETTINGS, updateProfileSchema } from '@agenda/contracts';
 import {
   BadRequestException,
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Inject,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
-import { z } from 'zod';
 
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { SlotEventsService } from '../public/slot-events.service.js';
 import { USERS_REPOSITORY, type UsersRepository } from './users.repository.js';
-
-const updateProfileSchema = z
-  .object({
-    username: z
-      .string()
-      .min(3)
-      .max(40)
-      .regex(/^[a-z0-9-]+$/, 'Username can only contain lowercase letters, numbers and hyphens')
-      .optional(),
-    name: z.string().min(1).max(100).optional(),
-    timezone: z.string().min(1).max(64).optional(),
-    slotDurationMin: z.number().int().min(10).max(240).optional(),
-    bufferMin: z.number().int().min(0).max(120).optional(),
-    minNoticeHours: z.number().int().min(0).max(168).optional(),
-    maxDaysAhead: z.number().int().min(1).max(365).optional(),
-    blockBrazilianHolidays: z.boolean().optional(),
-  })
-  .strict();
 
 @Controller('me')
 @UseGuards(JwtAuthGuard)
@@ -64,7 +49,14 @@ export class UsersController {
     await this.users.findOrCreateFromAuth(auth);
     try {
       const updated = await this.users.updateProfile(auth.sub, parsed.data);
-      if (parsed.data.blockBrazilianHolidays !== undefined) {
+      const affectsSlots =
+        parsed.data.timezone !== undefined ||
+        parsed.data.slotDurationMin !== undefined ||
+        parsed.data.bufferMin !== undefined ||
+        parsed.data.minNoticeHours !== undefined ||
+        parsed.data.maxDaysAhead !== undefined ||
+        parsed.data.blockBrazilianHolidays !== undefined;
+      if (affectsSlots) {
         this.slotEvents.emit(updated.username, 'availability.changed');
       }
       return updated;
@@ -79,5 +71,20 @@ export class UsersController {
       }
       throw error;
     }
+  }
+
+  @Post('settings/reset')
+  async resetSettings(@CurrentUser() auth: AuthUser) {
+    await this.users.findOrCreateFromAuth(auth);
+    const updated = await this.users.updateProfile(auth.sub, { ...DEFAULT_USER_SETTINGS });
+    this.slotEvents.emit(updated.username, 'availability.changed');
+    return updated;
+  }
+
+  @Delete()
+  @HttpCode(204)
+  async deleteMe(@CurrentUser() auth: AuthUser) {
+    await this.users.deleteByKeycloakId(auth.sub);
+    Sentry.setUser(null);
   }
 }

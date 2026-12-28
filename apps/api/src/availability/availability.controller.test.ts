@@ -82,6 +82,9 @@ describe('/me/availability', () => {
       updateProfile() {
         return Promise.reject(new Error('Not implemented'));
       },
+      deleteByKeycloakId() {
+        return Promise.resolve();
+      },
     };
 
     const moduleRef = await Test.createTestingModule({
