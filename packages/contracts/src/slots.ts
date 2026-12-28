@@ -3,6 +3,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { z } from 'zod';
 
 import type { AvailabilityRuleInput } from './availability.js';
+import type { DateOverrideInput } from './overrides.js';
 
 const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,6 +35,8 @@ export interface ComputeSlotsInput {
   now: Date;
   rules: readonly AvailabilityRuleInput[];
   busyIntervals?: readonly BusyInterval[];
+  overrides?: readonly DateOverrideInput[];
+  blockedDates?: readonly string[];
 }
 
 function nextDateString(dateStr: string): string {
@@ -67,6 +70,8 @@ export function computeAvailableSlots(input: ComputeSlotsInput): TimeSlot[] {
     now,
     rules,
     busyIntervals = [],
+    overrides = [],
+    blockedDates = [],
   } = input;
 
   if (fromDate > toDate || slotDurationMin <= 0) {
@@ -83,16 +88,34 @@ export function computeAvailableSlots(input: ComputeSlotsInput): TimeSlot[] {
     byWeekday.set(rule.weekday, list);
   }
 
+  const overrideByDate = new Map<string, DateOverrideInput>();
+  for (const override of overrides) {
+    overrideByDate.set(override.date, override);
+  }
+  const blockedDateSet = new Set(blockedDates);
+
   const slots: TimeSlot[] = [];
   let cursor = fromDate;
   let guard = 0;
 
   while (cursor <= toDate && guard < 400) {
     guard += 1;
-    const weekday = weekdayForDate(cursor);
-    const dayRules = byWeekday.get(weekday) ?? [];
+    const override = overrideByDate.get(cursor);
+    let dayIntervals: Array<{ startTime: string; endTime: string }>;
 
-    for (const rule of dayRules) {
+    if (override) {
+      dayIntervals =
+        override.isBlocked || !override.startTime || !override.endTime
+          ? []
+          : [{ startTime: override.startTime, endTime: override.endTime }];
+    } else if (blockedDateSet.has(cursor)) {
+      dayIntervals = [];
+    } else {
+      const weekday = weekdayForDate(cursor);
+      dayIntervals = byWeekday.get(weekday) ?? [];
+    }
+
+    for (const rule of dayIntervals) {
       const intervalStart = fromZonedTime(`${cursor}T${rule.startTime}:00`, hostTimezone);
       const intervalEnd = fromZonedTime(`${cursor}T${rule.endTime}:00`, hostTimezone);
 

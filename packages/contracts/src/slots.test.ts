@@ -99,4 +99,38 @@ describe('computeAvailableSlots', () => {
     expect(Object.keys(grouped)).toEqual(['2026-05-05']);
     expect(grouped['2026-05-05']).toHaveLength(2);
   });
+
+  it('respects blocked dates, special-hour overrides, and lets override reopen a holiday', () => {
+    const base = {
+      fromDate: '2026-12-24',
+      toDate: '2026-12-26',
+      hostTimezone: 'UTC',
+      slotDurationMin: 60,
+      bufferMin: 0,
+      minNoticeHours: 0,
+      maxDaysAhead: 60,
+      now: new Date('2026-12-01T00:00:00.000Z'),
+      rules: [
+        { weekday: 4, startTime: '09:00', endTime: '11:00' }, // Thu Dec 24
+        { weekday: 5, startTime: '09:00', endTime: '11:00' }, // Fri Dec 25 (holiday)
+        { weekday: 6, startTime: '09:00', endTime: '11:00' }, // Sat Dec 26
+      ],
+      blockedDates: ['2026-12-25'],
+    };
+
+    const withHolidayBlocked = computeAvailableSlots({
+      ...base,
+      overrides: [{ date: '2026-12-24', isBlocked: true }],
+    });
+    expect(withHolidayBlocked.map((s) => s.startUtc)).toEqual([
+      '2026-12-26T09:00:00.000Z',
+      '2026-12-26T10:00:00.000Z',
+    ]);
+
+    const withHolidayReopened = computeAvailableSlots({
+      ...base,
+      overrides: [{ date: '2026-12-25', isBlocked: false, startTime: '10:00', endTime: '11:00' }],
+    });
+    expect(withHolidayReopened.map((s) => s.startUtc)).toContain('2026-12-25T10:00:00.000Z');
+  });
 });
