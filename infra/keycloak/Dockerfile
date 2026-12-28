@@ -1,6 +1,7 @@
 FROM quay.io/keycloak/keycloak:26.0 AS builder
 
 ENV KC_DB=postgres
+ENV KC_CACHE=local
 ENV KC_HEALTH_ENABLED=true
 ENV KC_METRICS_ENABLED=false
 ENV KC_HTTP_ENABLED=true
@@ -14,10 +15,14 @@ COPY --from=builder /opt/keycloak/ /opt/keycloak/
 COPY realm.prod.json /opt/keycloak/data/import/realm.json
 COPY --chmod=755 entrypoint.sh /opt/keycloak/entrypoint.sh
 
-# Keep JVM memory within Render Free's 512 MB limit.
+# Keep JVM memory and DB pool within Render Free (512 MB) and Basic Postgres limits.
 ENV JAVA_OPTS_APPEND="-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m"
 ENV KC_DB=postgres
 ENV KC_DB_SCHEMA=keycloak
+ENV KC_DB_POOL_INITIAL_SIZE=1
+ENV KC_DB_POOL_MIN_SIZE=1
+ENV KC_DB_POOL_MAX_SIZE=5
+ENV KC_CACHE=local
 ENV KC_HEALTH_ENABLED=true
 ENV KC_HTTP_ENABLED=true
 ENV KC_PROXY_HEADERS=xforwarded
