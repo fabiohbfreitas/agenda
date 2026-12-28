@@ -21,21 +21,38 @@ test.describe('Real-time slot updates (SSE)', () => {
       await expect(hostPage).toHaveURL(/\/app/);
       await expect(hostPage.getByText('/demo')).toBeVisible();
 
-      // Guest opens /demo, sees available slots, and opens the dialog for the target slot.
+      // Guest opens /demo, selects tomorrow (always has a full set of weekday/override-free slots)
+      // and opens the booking dialog for a distinct slot.
       await guestPage.goto('/demo');
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      const tomorrowStr = tomorrow.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      const dayNumber = String(Number(tomorrowStr.slice(8, 10)));
+
+      const dayButton = guestPage
+        .locator('button[aria-label]')
+        .filter({ hasText: new RegExp(`^${dayNumber}$`) })
+        .first();
+      await dayButton.click();
+
       const slotButtons = guestPage.getByRole('button', { name: /^\d{2}:\d{2}$/ });
       await expect(slotButtons.first()).toBeVisible();
 
-      const from = new Date().toISOString().slice(0, 10);
-      const to = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-      const slotsRes = await request.get(`/api/public/demo/slots?from=${from}&to=${to}`);
+      const slotsRes = await request.get(
+        `/api/public/demo/slots?from=${tomorrowStr}&to=${tomorrowStr}`,
+      );
       expect(slotsRes.status()).toBe(200);
       const slotsBody = (await slotsRes.json()) as { slots: Array<{ startUtc: string }> };
       const targetSlot = slotsBody.slots[4]?.startUtc;
       expect(targetSlot).toBeTruthy();
 
       const initialCount = await slotButtons.count();
-      await slotButtons.nth(4).click();
+      const targetTimeLabel = new Date(targetSlot ?? '').toLocaleTimeString('en-GB', {
+        timeZone: 'America/Sao_Paulo',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      await guestPage.getByRole('button', { name: targetTimeLabel, exact: true }).click();
 
       const dialog = guestPage.getByRole('dialog');
       await expect(dialog.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
