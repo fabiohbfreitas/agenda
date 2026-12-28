@@ -61,9 +61,17 @@ class InMemoryUsersRepository implements UsersRepository {
       ...(input.bufferMin !== undefined ? { bufferMin: input.bufferMin } : {}),
       ...(input.minNoticeHours !== undefined ? { minNoticeHours: input.minNoticeHours } : {}),
       ...(input.maxDaysAhead !== undefined ? { maxDaysAhead: input.maxDaysAhead } : {}),
+      ...(input.blockBrazilianHolidays !== undefined
+        ? { blockBrazilianHolidays: input.blockBrazilianHolidays }
+        : {}),
     };
     this.byKeycloakId.set(keycloakId, updated);
     return Promise.resolve(updated);
+  }
+
+  deleteByKeycloakId(keycloakId: string): Promise<void> {
+    this.byKeycloakId.delete(keycloakId);
+    return Promise.resolve();
   }
 }
 
@@ -157,5 +165,32 @@ describe('/me (with in-memory RSA JWKS)', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ username: 'INVALID USERNAME!' });
     expect(res.status).toBe(400);
+  });
+
+  it('resets scheduling settings to defaults and deletes the account', async () => {
+    const token = await signTestToken('kc-789', 'reset@agenda.local', 'reset-user');
+
+    await request(app.getHttpServer())
+      .patch('/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ slotDurationMin: 60, bufferMin: 15, blockBrazilianHolidays: true });
+
+    const resetRes = await request(app.getHttpServer())
+      .post('/me/settings/reset')
+      .set('Authorization', `Bearer ${token}`);
+    expect(resetRes.status).toBe(201);
+    expect(resetRes.body).toMatchObject({
+      timezone: 'America/Sao_Paulo',
+      slotDurationMin: 30,
+      bufferMin: 0,
+      minNoticeHours: 2,
+      maxDaysAhead: 60,
+      blockBrazilianHolidays: false,
+    });
+
+    const delRes = await request(app.getHttpServer())
+      .delete('/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(delRes.status).toBe(204);
   });
 });

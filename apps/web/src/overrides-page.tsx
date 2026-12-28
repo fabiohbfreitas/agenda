@@ -185,8 +185,8 @@ export function OverridesPage() {
   }
 
   const { overrides, blockBrazilianHolidays, holidays } = overridesQuery.data;
-  const currentYear = new Date().getFullYear();
-  const currentYearHolidays = holidays.filter((h) => h.date.startsWith(String(currentYear)));
+  const currentYear = holidays[0]?.date.slice(0, 4) ?? '';
+  const currentYearHolidays = holidays.filter((h) => h.date.startsWith(currentYear));
 
   return (
     <section className="space-y-6">

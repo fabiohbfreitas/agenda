@@ -16,6 +16,7 @@ import { BookingPage } from './booking-page';
 import { DashboardPage } from './dashboard-page';
 import { ManageBookingPage } from './manage-booking-page';
 import { OverridesPage } from './overrides-page';
+import { SettingsPage } from './settings-page';
 
 interface HealthResponse {
   status: string;
@@ -72,6 +73,14 @@ function RootLayout() {
                   className={pathname === '/app/overrides' ? 'bg-muted text-foreground' : ''}
                 >
                   <Link to="/app/overrides">Overrides</Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className={pathname === '/app/settings' ? 'bg-muted text-foreground' : ''}
+                >
+                  <Link to="/app/settings">Settings</Link>
                 </Button>
               </nav>
             )}
@@ -162,6 +171,11 @@ const overridesRoute = createRoute({
   path: '/app/overrides',
   component: OverridesPage,
 });
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/app/settings',
+  component: SettingsPage,
+});
 const manageBookingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/booking/$token',
@@ -184,6 +198,7 @@ const routeTree = rootRoute.addChildren([
   dashboardRoute,
   availabilityRoute,
   overridesRoute,
+  settingsRoute,
   manageBookingRoute,
   publicBookingRoute,
 ]);
