@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from '@tanstack/react-router';
 import { useAuth } from 'react-oidc-context';
 
+import { AvailabilityPage } from './availability-page';
+
 interface HealthResponse {
   status: string;
 }
@@ -51,6 +53,9 @@ function RootLayout() {
               <>
                 <Button asChild variant="ghost" size="sm">
                   <Link to="/app">Dashboard</Link>
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/app/availability">Availability</Link>
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
                   Sign out
@@ -166,8 +171,13 @@ const dashboardRoute = createRoute({
   path: '/app',
   component: DashboardPage,
 });
+const availabilityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/app/availability',
+  component: AvailabilityPage,
+});
 
-const routeTree = rootRoute.addChildren([indexRoute, dashboardRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, dashboardRoute, availabilityRoute]);
 
 export const router = createRouter({ routeTree });
 
