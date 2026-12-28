@@ -46,9 +46,9 @@ test.describe('Booking flow and visual checks', () => {
       fullPage: true,
     });
 
-    await dialog.getByLabel('Your name').fill('Jane Doe');
-    await dialog.getByLabel('Email address').fill('jane@example.com');
-    await dialog.getByLabel('Additional notes (optional)').fill('Quick intro call');
+    await dialog.getByLabel('Name').fill('Jane Doe');
+    await dialog.getByLabel('Email').fill('jane@example.com');
+    await dialog.getByLabel('Notes (optional)').fill('Quick intro call');
     await dialog.getByRole('button', { name: 'Confirm booking' }).click();
 
     await expect(dialog.getByRole('heading', { name: 'Booking confirmed' })).toBeVisible();

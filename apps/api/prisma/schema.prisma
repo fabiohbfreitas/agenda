@@ -70,6 +70,7 @@ model Booking {
   guestName   String        @map("guest_name")
   guestEmail  String        @map("guest_email")
   notes       String?
+  locale      String        @default("en")
   status      BookingStatus @default(CONFIRMED)
   manageToken String        @unique @map("manage_token")
   createdAt   DateTime      @default(now()) @map("created_at")

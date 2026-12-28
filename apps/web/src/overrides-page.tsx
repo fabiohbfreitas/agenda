@@ -6,9 +6,12 @@ import {
 } from '@agenda/contracts';
 import { Button, Card, Input, Label, Switch } from '@agenda/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarOff, CheckCircle2, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
+
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -23,7 +26,7 @@ async function fetchOverrides(accessToken: string): Promise<OverridesResponse> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load overrides (${response.status})`);
+    throw await toApiError(response, `Failed to load overrides (${response.status})`);
   }
   return (await response.json()) as OverridesResponse;
 }
@@ -41,7 +44,7 @@ async function toggleBrazilianHolidays(
     body: JSON.stringify({ blockBrazilianHolidays }),
   });
   if (!response.ok) {
-    throw new Error(`Failed to update holiday setting (${response.status})`);
+    throw await toApiError(response, `Failed to update holiday setting (${response.status})`);
   }
 }
 
@@ -58,7 +61,7 @@ async function upsertOverride(
     body: JSON.stringify(input),
   });
   if (!response.ok) {
-    throw new Error(`Failed to save override (${response.status})`);
+    throw await toApiError(response, `Failed to save override (${response.status})`);
   }
   return (await response.json()) as DateOverrideRecord;
 }
@@ -69,12 +72,13 @@ async function deleteOverride(accessToken: string, id: string): Promise<void> {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to delete override (${response.status})`);
+    throw await toApiError(response, `Failed to delete override (${response.status})`);
   }
 }
 
 export function OverridesPage() {
   const auth = useAuth();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = auth.user?.access_token;
 
@@ -101,10 +105,12 @@ export function OverridesPage() {
         prev ? { ...prev, blockBrazilianHolidays: enabled } : prev,
       );
       void queryClient.invalidateQueries({ queryKey: ['public-slots'] });
-      setSavedNotice(enabled ? 'National holidays blocked.' : 'National holidays unblocked.');
+      setSavedNotice(
+        enabled ? t('overrides.holidaysBlockedNotice') : t('overrides.holidaysUnblockedNotice'),
+      );
     },
     onError: () => {
-      setFormError('Could not update holiday setting. Please try again.');
+      setFormError(t('overrides.holidayUpdateError'));
     },
   });
 
@@ -116,10 +122,10 @@ export function OverridesPage() {
       setDate('');
       setLabel('');
       setFormError(null);
-      setSavedNotice('Override saved.');
+      setSavedNotice(t('overrides.savedNotice'));
     },
     onError: () => {
-      setFormError('Could not save override. Please try again.');
+      setFormError(t('overrides.saveError'));
     },
   });
 
@@ -128,10 +134,10 @@ export function OverridesPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['overrides'] });
       void queryClient.invalidateQueries({ queryKey: ['public-slots'] });
-      setSavedNotice('Override removed.');
+      setSavedNotice(t('overrides.removedNotice'));
     },
     onError: () => {
-      setFormError('Could not remove override. Please try again.');
+      setFormError(t('overrides.removeError'));
     },
   });
 
@@ -149,7 +155,7 @@ export function OverridesPage() {
 
     const parsed = dateOverrideSchema.safeParse(payload);
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? 'Invalid override');
+      setFormError(parsed.error.issues[0]?.message ?? t('overrides.invalidOverride'));
       return;
     }
 
@@ -158,15 +164,15 @@ export function OverridesPage() {
   };
 
   if (auth.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading session...</p>;
+    return <p className="text-sm text-muted-foreground">{t('common.loadingSession')}</p>;
   }
 
   if (!auth.isAuthenticated || !accessToken) {
     return (
       <Card className="mx-auto max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Overrides</h1>
-        <p className="text-sm text-muted-foreground">Sign in to manage days off and holidays.</p>
-        <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
+        <h1 className="text-xl font-semibold tracking-tight">{t('overrides.signInTitle')}</h1>
+        <p className="text-sm text-muted-foreground">{t('overrides.signInPrompt')}</p>
+        <Button onClick={() => void auth.signinRedirect()}>{t('common.signIn')}</Button>
       </Card>
     );
   }
@@ -179,7 +185,7 @@ export function OverridesPage() {
     return (
       <Card className="flex items-center gap-2 border-danger/30 bg-danger-muted/50 text-sm text-danger">
         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Could not load overrides. Please try again.
+        {t('overrides.loadError')}
       </Card>
     );
   }
@@ -190,13 +196,8 @@ export function OverridesPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Date overrides</h1>
-          <p className="text-sm text-muted-foreground">
-            Block days off, toggle national holidays, or set special hours for specific dates.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('overrides.title')}</h1>
         <div className="min-h-7">
           {savedNotice && (
             <span
@@ -224,16 +225,15 @@ export function OverridesPage() {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-base font-semibold tracking-tight">Brazilian national holidays</h2>
-            <p className="text-sm text-muted-foreground">
-              Automatically block fixed and movable national holidays. You can still reopen any date
-              with a custom override below.
-            </p>
+            <h2 className="text-base font-semibold tracking-tight">
+              {t('overrides.holidaysTitle')}
+            </h2>
+            <p className="text-sm text-muted-foreground">{t('overrides.holidaysDescription')}</p>
           </div>
           <div className="flex items-center gap-3">
             <Switch
               id="block-holidays-switch"
-              aria-label="Block Brazilian national holidays"
+              aria-label={t('overrides.holidaysSwitchLabel')}
               checked={blockBrazilianHolidays}
               disabled={holidayMutation.isPending}
               onCheckedChange={(checked) => {
@@ -242,13 +242,21 @@ export function OverridesPage() {
               }}
             />
             <Label htmlFor="block-holidays-switch" className="text-xs">
-              {blockBrazilianHolidays ? 'Blocked' : 'Off'}
+              {blockBrazilianHolidays ? t('overrides.blocked') : t('overrides.off')}
             </Label>
           </div>
         </div>
 
         <Button variant="ghost" size="sm" onClick={() => setShowHolidays((open) => !open)}>
-          {showHolidays ? 'Hide' : 'Show'} {currentYear} holidays ({currentYearHolidays.length})
+          {showHolidays
+            ? t('overrides.hideHolidays', {
+                year: currentYear,
+                count: currentYearHolidays.length,
+              })
+            : t('overrides.showHolidays', {
+                year: currentYear,
+                count: currentYearHolidays.length,
+              })}
         </Button>
 
         {showHolidays && (
@@ -268,11 +276,11 @@ export function OverridesPage() {
 
       {/* Add / update override */}
       <Card className="space-y-4">
-        <h2 className="text-base font-semibold tracking-tight">Add date override</h2>
+        <h2 className="text-base font-semibold tracking-tight">{t('overrides.addTitle')}</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="override-date">Date</Label>
+              <Label htmlFor="override-date">{t('overrides.date')}</Label>
               <Input
                 id="override-date"
                 type="date"
@@ -282,10 +290,10 @@ export function OverridesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="override-label">Label (optional)</Label>
+              <Label htmlFor="override-label">{t('overrides.label')}</Label>
               <Input
                 id="override-label"
-                placeholder="Vacation, doctor appointment..."
+                placeholder={t('overrides.labelPlaceholder')}
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
               />
@@ -295,81 +303,72 @@ export function OverridesPage() {
           <div className="flex items-center gap-3">
             <Switch
               id="override-blocked-switch"
-              aria-label="Block entire day"
+              aria-label={t('overrides.blockEntireDay')}
               checked={isBlocked}
               onCheckedChange={setIsBlocked}
             />
-            <Label htmlFor="override-blocked-switch">Block entire day</Label>
+            <Label htmlFor="override-blocked-switch">{t('overrides.blockEntireDay')}</Label>
           </div>
 
           {!isBlocked && (
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
               <div className="space-y-1.5">
-                <Label htmlFor="override-start">Start time</Label>
+                <Label htmlFor="override-start">{t('overrides.startTime')}</Label>
                 <Input
                   id="override-start"
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-32"
+                  className="w-full sm:w-32"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="override-end">End time</Label>
+                <Label htmlFor="override-end">{t('overrides.endTime')}</Label>
                 <Input
                   id="override-end"
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-32"
+                  className="w-full sm:w-32"
                 />
               </div>
             </div>
           )}
 
           <Button type="submit" disabled={upsertMutation.isPending}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {upsertMutation.isPending ? 'Saving...' : 'Add override'}
+            {upsertMutation.isPending ? t('common.saving') : t('overrides.addButton')}
           </Button>
         </form>
       </Card>
 
       {/* Existing overrides list */}
       <div className="space-y-3">
-        <h2 className="text-base font-semibold tracking-tight">Saved overrides</h2>
+        <h2 className="text-base font-semibold tracking-tight">{t('overrides.savedTitle')}</h2>
         {overrides.length === 0 ? (
           <Card className="py-10 text-center">
-            <CalendarOff className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium">No date overrides yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add a specific date above to block time off or customize your hours.
-            </p>
+            <p className="text-sm font-medium">{t('overrides.emptyTitle')}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('overrides.emptyHint')}</p>
           </Card>
         ) : (
           <Card className="divide-y divide-border p-0">
             {overrides.map((override) => (
               <div
                 key={override.id}
-                className="flex items-center justify-between gap-4 px-5 py-3.5"
+                className="flex items-start justify-between gap-3 px-4 py-3.5 sm:items-center sm:gap-4 sm:px-5"
               >
-                <div className="space-y-0.5">
+                <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">{override.date}</span>
                     <span
                       className={
                         override.isBlocked
                           ? 'rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger'
-                          : 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground'
+                          : 'rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground tabular-nums'
                       }
                     >
-                      {override.isBlocked ? (
-                        'Blocked'
-                      ) : (
-                        <>
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {override.startTime} – {override.endTime}
-                        </>
-                      )}
+                      {override.isBlocked
+                        ? t('overrides.blocked')
+                        : `${override.startTime} – ${override.endTime}`}
                     </span>
                   </div>
                   {override.label && (
@@ -379,7 +378,7 @@ export function OverridesPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Remove override for ${override.date}`}
+                  aria-label={t('overrides.removeOverride', { date: override.date })}
                   disabled={deleteMutation.isPending}
                   onClick={() => deleteMutation.mutate(override.id)}
                 >

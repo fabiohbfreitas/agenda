@@ -16,10 +16,19 @@ test.describe('Public booking page', () => {
 
     await expect(page).toHaveURL(/\/demo/);
     await expect(page.getByRole('heading', { name: 'Demo Professional' })).toBeVisible();
-    await expect(page.getByText('30 min meeting')).toBeVisible();
+    await expect(page.getByText('30 min booking')).toBeVisible();
 
     await page.getByLabel('Timezone').selectOption('UTC');
     await expect(page.getByLabel('Timezone')).toHaveValue('UTC');
+
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const tomorrowDay = String(Number(tomorrow.toISOString().slice(8, 10)));
+    await page
+      .locator('button[aria-label]')
+      .filter({ hasText: new RegExp(`^${tomorrowDay}$`) })
+      .first()
+      .click();
+
     await expect(page.getByRole('button', { name: /^\d{2}:\d{2}$/ }).first()).toBeVisible();
   });
 });

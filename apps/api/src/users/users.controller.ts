@@ -12,6 +12,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import * as Sentry from '@sentry/nestjs';
 
 import type { AuthUser } from '../auth/auth.types.js';
@@ -20,6 +21,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { SlotEventsService } from '../public/slot-events.service.js';
 import { USERS_REPOSITORY, type UsersRepository } from './users.repository.js';
 
+@ApiTags('Me')
+@ApiBearerAuth('oidc')
 @Controller('me')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
@@ -29,6 +32,9 @@ export class UsersController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'Get or auto-provision the authenticated user profile' })
+  @ApiResponse({ status: 200, description: 'Authenticated user profile' })
+  @ApiResponse({ status: 401, description: 'Unauthorized (Problem Details)' })
   async getMe(@CurrentUser() auth: AuthUser) {
     const user = await this.users.findOrCreateFromAuth(auth);
     // Attach only the internal user ID (never email) to Sentry scope.
@@ -37,6 +43,11 @@ export class UsersController {
   }
 
   @Patch()
+  @ApiOperation({ summary: 'Update profile and scheduling rules' })
+  @ApiBody({ schema: { $ref: '#/components/schemas/UpdateProfileInput' } })
+  @ApiResponse({ status: 200, description: 'Updated profile' })
+  @ApiResponse({ status: 400, description: 'Validation error (Problem Details)' })
+  @ApiResponse({ status: 409, description: 'Username already taken (Problem Details)' })
   async updateMe(@CurrentUser() auth: AuthUser, @Body() body: unknown) {
     const parsed = updateProfileSchema.safeParse(body);
     if (!parsed.success) {
@@ -74,6 +85,8 @@ export class UsersController {
   }
 
   @Post('settings/reset')
+  @ApiOperation({ summary: 'Reset scheduling settings to defaults' })
+  @ApiResponse({ status: 201, description: 'Profile restored to default settings' })
   async resetSettings(@CurrentUser() auth: AuthUser) {
     await this.users.findOrCreateFromAuth(auth);
     const updated = await this.users.updateProfile(auth.sub, { ...DEFAULT_USER_SETTINGS });
@@ -83,6 +96,8 @@ export class UsersController {
 
   @Delete()
   @HttpCode(204)
+  @ApiOperation({ summary: 'Delete authenticated user account and all related data' })
+  @ApiResponse({ status: 204, description: 'Account deleted' })
   async deleteMe(@CurrentUser() auth: AuthUser) {
     await this.users.deleteByKeycloakId(auth.sub);
     Sentry.setUser(null);

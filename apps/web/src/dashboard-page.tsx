@@ -7,13 +7,21 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@agenda/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatInTimeZone } from 'date-fns-tz';
-import { AlertCircle, CalendarDays, Check, Clock, Copy, Globe, Mail, User } from 'lucide-react';
+import { AlertCircle, Check, Copy, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
+
+import { getDateLocale, normalizeLocale } from './i18n';
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -30,18 +38,14 @@ interface BookingsListResponse {
   bookings: HostBookingItem[];
 }
 
-const SCOPES: ReadonlyArray<{ key: BookingScope; label: string }> = [
-  { key: 'upcoming', label: 'Upcoming' },
-  { key: 'past', label: 'Past' },
-  { key: 'cancelled', label: 'Cancelled' },
-];
+const SCOPES: ReadonlyArray<BookingScope> = ['upcoming', 'past', 'cancelled'];
 
 async function fetchMe(accessToken: string): Promise<MeResponse> {
   const response = await fetch(`${apiBaseUrl}/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load profile (${response.status})`);
+    throw await toApiError(response, `Failed to load profile (${response.status})`);
   }
   return (await response.json()) as MeResponse;
 }
@@ -54,7 +58,7 @@ async function fetchHostBookings(
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
-    throw new Error(`Failed to load bookings (${response.status})`);
+    throw await toApiError(response, `Failed to load bookings (${response.status})`);
   }
   return (await response.json()) as BookingsListResponse;
 }
@@ -68,15 +72,22 @@ async function cancelHostBooking(accessToken: string, bookingId: string): Promis
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to cancel booking (${response.status})`);
+    throw await toApiError(response, `Failed to cancel booking (${response.status})`);
   }
   return (await response.json()) as HostBookingItem;
 }
 
 export function DashboardPage() {
   const auth = useAuth();
+  const { i18n, t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = auth.user?.access_token;
+  const dateLocale = getDateLocale(i18n.resolvedLanguage ?? i18n.language);
+  const isPtBr = normalizeLocale(i18n.resolvedLanguage ?? i18n.language) === 'pt-BR';
+  const dateTimePattern = isPtBr
+    ? "EEE, d 'de' MMM 'de' yyyy 'às' HH:mm"
+    : "EEE, MMM d, yyyy 'at' HH:mm";
+  const shortDateTimePattern = isPtBr ? "EEE, d 'de' MMM 'às' HH:mm" : "EEE, MMM d 'at' HH:mm";
   const [scope, setScope] = useState<BookingScope>('upcoming');
   const [copied, setCopied] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<HostBookingItem | null>(null);
@@ -107,7 +118,7 @@ export function DashboardPage() {
       }
     },
     onError: () => {
-      setCancelError('Could not cancel this booking. Please try again.');
+      setCancelError(t('dashboard.cancelError'));
     },
   });
 
@@ -123,15 +134,15 @@ export function DashboardPage() {
   };
 
   if (auth.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading session...</p>;
+    return <p className="text-sm text-muted-foreground">{t('common.loadingSession')}</p>;
   }
 
   if (!auth.isAuthenticated) {
     return (
       <Card className="mx-auto max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Sign in to manage your scheduling profile.</p>
-        <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
+        <h1 className="text-xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('dashboard.signInPrompt')}</p>
+        <Button onClick={() => void auth.signinRedirect()}>{t('common.signIn')}</Button>
       </Card>
     );
   }
@@ -141,12 +152,7 @@ export function DashboardPage() {
   return (
     <section className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Your scheduling profile and incoming bookings.
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('dashboard.title')}</h1>
         <div className="flex flex-wrap items-center gap-2">
           {me.isSuccess && (
             <>
@@ -154,24 +160,24 @@ export function DashboardPage() {
                 {copied ? (
                   <>
                     <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                    Copied
+                    {t('dashboard.copied')}
                   </>
                 ) : (
                   <>
                     <Copy className="h-4 w-4" aria-hidden="true" />
-                    Copy link
+                    {t('dashboard.copyLink')}
                   </>
                 )}
               </Button>
               <Button asChild variant="secondary">
                 <Link to="/$username" params={{ username: me.data.username }}>
-                  View booking page
+                  {t('dashboard.viewBookingPage')}
                 </Link>
               </Button>
             </>
           )}
           <Button asChild variant="primary">
-            <Link to="/app/availability">Edit availability</Link>
+            <Link to="/app/availability">{t('dashboard.editAvailability')}</Link>
           </Button>
         </div>
       </div>
@@ -179,67 +185,57 @@ export function DashboardPage() {
       {me.isPending && <Card className="h-28 animate-pulse bg-muted/40" />}
       {me.isError && (
         <Card className="border-danger/30 bg-danger-muted/50 text-sm text-danger">
-          Could not load your profile. Please try again.
+          {t('dashboard.loadProfileError')}
         </Card>
       )}
       {me.isSuccess && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
-              Name
-            </div>
-            <p className="text-base font-medium">{me.data.name}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              Username
-            </div>
-            <p className="text-base font-medium">/{me.data.username}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              Timezone
-            </div>
-            <p className="text-base font-medium">{me.data.timezone}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              Slot duration
-            </div>
-            <p className="text-base font-medium tabular-nums">{me.data.slotDurationMin} min</p>
-          </Card>
-        </div>
+        <Card className="grid gap-px overflow-hidden bg-border p-0 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
+            <p className="text-xs text-muted-foreground">{t('dashboard.fields.name')}</p>
+            <p className="truncate text-sm font-medium">{me.data.name}</p>
+          </div>
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
+            <p className="text-xs text-muted-foreground">{t('dashboard.fields.username')}</p>
+            <p className="truncate text-sm font-medium">/{me.data.username}</p>
+          </div>
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
+            <p className="text-xs text-muted-foreground">{t('dashboard.fields.timezone')}</p>
+            <p className="truncate text-sm font-medium">{me.data.timezone}</p>
+          </div>
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
+            <p className="text-xs text-muted-foreground">{t('dashboard.fields.slotDuration')}</p>
+            <p className="text-sm font-medium tabular-nums">
+              {t('common.minutesShort', { count: me.data.slotDurationMin })}
+            </p>
+          </div>
+        </Card>
       )}
 
       {/* Bookings list */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold tracking-tight">Bookings</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{t('dashboard.bookings')}</h2>
           <div
             role="tablist"
-            aria-label="Filter bookings"
+            aria-label={t('dashboard.filterLabel')}
             className="inline-flex rounded-base border border-border bg-muted/60 p-1"
           >
-            {SCOPES.map((tab) => {
-              const active = scope === tab.key;
+            {SCOPES.map((tabKey) => {
+              const active = scope === tabKey;
               return (
                 <button
-                  key={tab.key}
+                  key={tabKey}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setScope(tab.key)}
+                  onClick={() => setScope(tabKey)}
                   className={
                     active
                       ? 'cursor-pointer rounded-[6px] bg-surface px-3 py-1 text-xs font-medium text-foreground shadow-2xs transition-colors'
                       : 'cursor-pointer rounded-[6px] px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
                   }
                 >
-                  {tab.label}
+                  {t(`dashboard.tabs.${tabKey}`)}
                 </button>
               );
             })}
@@ -251,19 +247,22 @@ export function DashboardPage() {
         {bookingsQuery.isError && (
           <Card className="flex items-center gap-2 border-danger/30 bg-danger-muted/50 text-sm text-danger">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Could not load bookings. Please try again.
+            {t('dashboard.loadBookingsError')}
           </Card>
         )}
 
         {bookingsQuery.isSuccess && bookingsQuery.data.bookings.length === 0 && (
           <Card className="py-12 text-center">
-            <CalendarDays className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium">No {scope} bookings</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {scope === 'upcoming'
-                ? 'Share your booking link to start receiving appointments.'
-                : `You have no ${scope} bookings yet.`}
+            <p className="text-sm font-medium">
+              {t('dashboard.emptyTitle', {
+                scope: t(`dashboard.tabs.${scope}`).toLowerCase(),
+              })}
             </p>
+            {scope === 'upcoming' && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('dashboard.emptyUpcomingHint')}
+              </p>
+            )}
           </Card>
         )}
 
@@ -272,33 +271,24 @@ export function DashboardPage() {
             {bookingsQuery.data.bookings.map((booking) => (
               <div
                 key={booking.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
               >
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">
-                      {formatInTimeZone(
-                        new Date(booking.startUtc),
-                        hostTimezone,
-                        "EEE, MMM d, yyyy 'at' HH:mm",
-                      )}
+                      {formatInTimeZone(new Date(booking.startUtc), hostTimezone, dateTimePattern, {
+                        locale: dateLocale,
+                      })}
                     </span>
-                    <span
-                      className={
-                        booking.status === 'CONFIRMED'
-                          ? 'rounded-full bg-success-muted px-2 py-0.5 text-[11px] font-medium text-success'
-                          : 'rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger'
-                      }
-                    >
-                      {booking.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}
-                    </span>
+                    {booking.status === 'CANCELLED' && (
+                      <span className="rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger">
+                        {t('common.cancelled')}
+                      </span>
+                    )}
                   </div>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">{booking.guestName}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      {booking.guestEmail}
-                    </span>
+                    <span className="break-all">{booking.guestEmail}</span>
                   </p>
                   {booking.notes && (
                     <p className="text-xs text-muted-foreground">{booking.notes}</p>
@@ -306,16 +296,31 @@ export function DashboardPage() {
                 </div>
 
                 {scope === 'upcoming' && booking.status === 'CONFIRMED' && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setCancelError(null);
-                      setBookingToCancel(booking);
-                    }}
-                  >
-                    Cancel
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('dashboard.actionsLabel', {
+                          guestName: booking.guestName,
+                        })}
+                        className="shrink-0 self-start sm:self-center"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        destructive
+                        onSelect={() => {
+                          setCancelError(null);
+                          setBookingToCancel(booking);
+                        }}
+                      >
+                        {t('dashboard.cancelBooking')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             ))}
@@ -336,15 +341,17 @@ export function DashboardPage() {
           {bookingToCancel && (
             <>
               <DialogHeader>
-                <DialogTitle>Cancel booking?</DialogTitle>
+                <DialogTitle>{t('dashboard.cancelDialogTitle')}</DialogTitle>
                 <DialogDescription>
-                  Cancel the meeting with {bookingToCancel.guestName} on{' '}
-                  {formatInTimeZone(
-                    new Date(bookingToCancel.startUtc),
-                    hostTimezone,
-                    "EEE, MMM d 'at' HH:mm",
-                  )}
-                  ? Both of you will receive a cancellation email.
+                  {t('dashboard.cancelDialogDescription', {
+                    guestName: bookingToCancel.guestName,
+                    when: formatInTimeZone(
+                      new Date(bookingToCancel.startUtc),
+                      hostTimezone,
+                      shortDateTimePattern,
+                      { locale: dateLocale },
+                    ),
+                  })}
                 </DialogDescription>
               </DialogHeader>
               {cancelError && (
@@ -352,16 +359,18 @@ export function DashboardPage() {
                   {cancelError}
                 </p>
               )}
-              <div className="mt-5 flex justify-end gap-2">
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="secondary" onClick={() => setBookingToCancel(null)}>
-                  Keep booking
+                  {t('dashboard.keepBooking')}
                 </Button>
                 <Button
                   variant="danger"
                   disabled={cancelMutation.isPending}
                   onClick={() => cancelMutation.mutate(bookingToCancel.id)}
                 >
-                  {cancelMutation.isPending ? 'Cancelling...' : 'Confirm cancellation'}
+                  {cancelMutation.isPending
+                    ? t('dashboard.cancelling')
+                    : t('dashboard.confirmCancellation')}
                 </Button>
               </div>
             </>

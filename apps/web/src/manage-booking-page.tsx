@@ -15,6 +15,10 @@ import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns'
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, CalendarDays, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { getDateLocale, normalizeLocale } from './i18n';
+import { toApiError } from './lib/api-error';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -28,7 +32,7 @@ async function fetchManagedBooking(token: string): Promise<ManagedBooking> {
     throw new Error('NOT_FOUND');
   }
   if (!response.ok) {
-    throw new Error(`Failed to load booking (${response.status})`);
+    throw await toApiError(response, `Failed to load booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -41,7 +45,7 @@ async function cancelManagedBooking(token: string): Promise<ManagedBooking> {
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to cancel booking (${response.status})`);
+    throw await toApiError(response, `Failed to cancel booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -56,7 +60,7 @@ async function rescheduleManagedBooking(token: string, startUtc: string): Promis
     },
   );
   if (!response.ok) {
-    throw new Error(`Failed to reschedule booking (${response.status})`);
+    throw await toApiError(response, `Failed to reschedule booking (${response.status})`);
   }
   return (await response.json()) as ManagedBooking;
 }
@@ -67,12 +71,15 @@ async function fetchSlots(username: string, from: string, to: string): Promise<S
     `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots?${params.toString()}`,
   );
   if (!response.ok) {
-    throw new Error(`Failed to load slots (${response.status})`);
+    throw await toApiError(response, `Failed to load slots (${response.status})`);
   }
   return (await response.json()) as SlotsResponse;
 }
 
 export function ManageBookingPage({ token }: { token: string }) {
+  const { i18n, t } = useTranslation();
+  const locale = normalizeLocale(i18n.resolvedLanguage ?? i18n.language);
+  const dateLocale = getDateLocale(locale);
   const queryClient = useQueryClient();
   const visitorTimezone = useMemo(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -111,10 +118,10 @@ export function ManageBookingPage({ token }: { token: string }) {
       setCancelDialogOpen(false);
       setRescheduleOpen(false);
       setActionError(null);
-      setNotice('Booking cancelled.');
+      setNotice(t('manage.cancelledNotice'));
     },
     onError: () => {
-      setActionError('Could not cancel this booking. Please try again.');
+      setActionError(t('manage.cancelError'));
     },
   });
 
@@ -127,10 +134,10 @@ export function ManageBookingPage({ token }: { token: string }) {
       setRescheduleOpen(false);
       setSelectedSlot(null);
       setActionError(null);
-      setNotice('Booking rescheduled.');
+      setNotice(t('manage.rescheduledNotice'));
     },
     onError: () => {
-      setActionError('Could not reschedule to that time. Please pick another slot.');
+      setActionError(t('manage.rescheduleError'));
       void queryClient.invalidateQueries({ queryKey: ['reschedule-slots', hostUsername] });
     },
   });
@@ -154,10 +161,10 @@ export function ManageBookingPage({ token }: { token: string }) {
       <Card className="mx-auto max-w-md space-y-3 text-center">
         <AlertCircle className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-xl font-semibold tracking-tight">
-          {isNotFound ? 'Booking not found' : 'Could not load booking'}
+          {isNotFound ? t('manage.notFoundTitle') : t('manage.loadErrorTitle')}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isNotFound ? 'This management link is invalid or expired.' : 'Please try again later.'}
+          {isNotFound ? t('manage.notFoundDescription') : t('manage.loadErrorDescription')}
         </p>
       </Card>
     );
@@ -168,7 +175,8 @@ export function ManageBookingPage({ token }: { token: string }) {
   const whenDate = formatInTimeZone(
     new Date(booking.startUtc),
     visitorTimezone,
-    'EEE, MMM d, yyyy',
+    locale === 'pt-BR' ? "EEE, d 'de' MMM 'de' yyyy" : 'EEE, MMM d, yyyy',
+    { locale: dateLocale },
   );
   const whenTime = formatInTimeZone(new Date(booking.startUtc), visitorTimezone, 'HH:mm');
 
@@ -189,10 +197,10 @@ export function ManageBookingPage({ token }: { token: string }) {
               ) : (
                 <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {isConfirmed ? 'Confirmed' : 'Cancelled'}
+              {isConfirmed ? t('common.confirmed') : t('common.cancelled')}
             </span>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Meeting with {booking.host.name}
+              {t('manage.title', { name: booking.host.name })}
             </h1>
             <p className="text-sm text-muted-foreground">/{booking.host.username}</p>
           </div>
@@ -202,20 +210,23 @@ export function ManageBookingPage({ token }: { token: string }) {
           <p className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <span className="tabular-nums">
-              {whenDate} at {whenTime}
+              {t('manage.whenFormat', { date: whenDate, time: whenTime })}
             </span>
           </p>
-          <p className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <span className="tabular-nums">
-              {booking.host.slotDurationMin} min · {visitorTimezone.replaceAll('_', ' ')}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              <span className="tabular-nums">
+                {t('common.minutesShort', { count: booking.host.slotDurationMin })}
+              </span>
             </span>
-          </p>
+            <span>{visitorTimezone.replaceAll('_', ' ')}</span>
+          </div>
         </div>
 
         {booking.notes && (
           <div className="space-y-1 text-sm">
-            <p className="font-medium">Notes</p>
+            <p className="font-medium">{t('common.notes')}</p>
             <p className="text-muted-foreground">{booking.notes}</p>
           </div>
         )}
@@ -251,16 +262,16 @@ export function ManageBookingPage({ token }: { token: string }) {
                   setRescheduleOpen((open) => !open);
                 }}
               >
-                {rescheduleOpen ? 'Close reschedule' : 'Reschedule'}
+                {rescheduleOpen ? t('manage.closeReschedule') : t('manage.reschedule')}
               </Button>
               <Button variant="danger" onClick={() => setCancelDialogOpen(true)}>
-                Cancel booking
+                {t('manage.cancelBooking')}
               </Button>
             </>
           ) : (
             <Button asChild>
               <Link to="/$username" params={{ username: booking.host.username }}>
-                Book a new time
+                {t('manage.bookNewTime')}
               </Link>
             </Button>
           )}
@@ -269,17 +280,13 @@ export function ManageBookingPage({ token }: { token: string }) {
 
       {isConfirmed && rescheduleOpen && (
         <Card className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold tracking-tight">Choose a new time</h2>
-            <p className="text-sm text-muted-foreground">
-              Select a date and available slot to move this booking.
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold tracking-tight">{t('manage.chooseNewTime')}</h2>
 
           <div className="grid gap-6 md:grid-cols-[1fr_200px]">
-            <div className="flex min-h-[20rem] items-center justify-center">
+            <div className="flex items-center justify-center overflow-x-auto md:min-h-[20rem]">
               <Calendar
                 mode="single"
+                locale={dateLocale}
                 month={month}
                 onMonthChange={setMonth}
                 selected={selectedDate}
@@ -294,16 +301,20 @@ export function ManageBookingPage({ token }: { token: string }) {
               />
             </div>
 
-            <div className="flex min-h-[20rem] flex-col gap-2">
+            <div className="flex min-h-[10rem] flex-col gap-2 md:min-h-[20rem]">
               <h3 className="text-sm font-semibold">
-                {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+                {selectedDate
+                  ? format(selectedDate, locale === 'pt-BR' ? "EEE, d 'de' MMM" : 'EEE, MMM d', {
+                      locale: dateLocale,
+                    })
+                  : t('manage.selectDate')}
               </h3>
               {slotsQuery.isPending && <div className="h-9 animate-pulse rounded-base bg-muted" />}
               {slotsQuery.isSuccess && daySlots.length === 0 && (
-                <p className="text-sm text-muted-foreground">No available times for this day.</p>
+                <p className="text-sm text-muted-foreground">{t('manage.noSlots')}</p>
               )}
               {slotsQuery.isSuccess && daySlots.length > 0 && (
-                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-1">
                   {daySlots.map((slot) => {
                     const isSelected = selectedSlot?.startUtc === slot.startUtc;
                     return (
@@ -332,7 +343,7 @@ export function ManageBookingPage({ token }: { token: string }) {
                 }
               }}
             >
-              {rescheduleMutation.isPending ? 'Rescheduling...' : 'Confirm new time'}
+              {rescheduleMutation.isPending ? t('manage.rescheduling') : t('manage.confirmNewTime')}
             </Button>
           </div>
         </Card>
@@ -341,22 +352,25 @@ export function ManageBookingPage({ token }: { token: string }) {
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel this booking?</DialogTitle>
+            <DialogTitle>{t('manage.cancelDialogTitle')}</DialogTitle>
             <DialogDescription>
-              Your meeting with {booking.host.name} on {whenDate} at {whenTime} will be cancelled
-              and both of you will receive an email notification.
+              {t('manage.cancelDialogDescription', {
+                name: booking.host.name,
+                date: whenDate,
+                time: whenTime,
+              })}
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>
-              Keep booking
+              {t('manage.keepBooking')}
             </Button>
             <Button
               variant="danger"
               disabled={cancelMutation.isPending}
               onClick={() => cancelMutation.mutate()}
             >
-              {cancelMutation.isPending ? 'Cancelling...' : 'Confirm cancellation'}
+              {cancelMutation.isPending ? t('manage.cancelling') : t('manage.confirmCancellation')}
             </Button>
           </div>
         </DialogContent>

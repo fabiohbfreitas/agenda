@@ -6,8 +6,8 @@ const meta = {
   title: 'Components/Textarea',
   component: Textarea,
   args: {
-    'aria-label': 'Meeting notes',
-    placeholder: 'Share anything that will help prepare for our meeting...',
+    'aria-label': 'Booking notes',
+    placeholder: 'Share anything that will help prepare for your booking...',
   },
 } satisfies Meta<typeof Textarea>;
 

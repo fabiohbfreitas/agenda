@@ -38,13 +38,9 @@ test.describe('Host dashboard', () => {
     await expect(page.getByText('Dashboard Guest')).toBeVisible();
     await expect(page.getByText('Roadmap review')).toBeVisible();
 
-    // Cancel via confirmation dialog.
-    const bookingRow = page
-      .locator('div')
-      .filter({ hasText: 'Dashboard Guest' })
-      .filter({ has: page.getByRole('button', { name: 'Cancel' }) })
-      .last();
-    await bookingRow.getByRole('button', { name: 'Cancel' }).click();
+    // Cancel via actions menu and confirmation dialog.
+    await page.getByRole('button', { name: 'Actions for booking with Dashboard Guest' }).click();
+    await page.getByRole('menuitem', { name: 'Cancel booking' }).click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Cancel booking?' })).toBeVisible();

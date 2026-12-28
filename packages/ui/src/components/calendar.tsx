@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, type Locale } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { DayPicker } from 'react-day-picker';
@@ -50,7 +50,13 @@ export function Calendar({ className, classNames, ...props }: CalendarProps) {
       }}
       labels={{
         // Include the visible day number literally so axe label-content-name-mismatch (WCAG 2.5.3) passes.
-        labelDayButton: (date) => format(date, 'd MMMM yyyy'),
+        labelDayButton: (date) => {
+          const fmtLocale =
+            props.locale?.formatLong && props.locale.localize
+              ? (props.locale as Locale)
+              : undefined;
+          return format(date, 'd MMMM yyyy', fmtLocale ? { locale: fmtLocale } : undefined);
+        },
       }}
       components={{
         Chevron: ({ orientation, ...iconProps }) =>

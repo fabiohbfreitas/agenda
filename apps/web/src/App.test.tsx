@@ -11,6 +11,7 @@ vi.mock('react-oidc-context', () => ({
   }),
 }));
 
+import './i18n';
 import { HomePage } from './router';
 
 describe('HomePage', () => {
@@ -36,7 +37,7 @@ describe('HomePage', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Scheduling, made simple.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Book time in any timezone' })).toBeInTheDocument();
     expect(await screen.findByText('API status: ok')).toBeInTheDocument();
   });
 
