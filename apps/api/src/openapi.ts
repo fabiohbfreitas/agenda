@@ -49,12 +49,16 @@ const problemDetailsSchema: SchemaObject = {
 };
 
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
+  const serverUrl =
+    process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${process.env.PORT ?? 3001}`;
+
   const config = new DocumentBuilder()
     .setTitle('Agenda API')
     .setDescription(
       'Scheduling API with availability rules, date overrides, real-time SSE updates, RFC 5545 .ics invites, and RFC 9457 Problem Details error responses.',
     )
     .setVersion('1.0.0')
+    .addServer(serverUrl)
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'oidc')
     .build();
 
