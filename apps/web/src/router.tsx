@@ -1,6 +1,14 @@
-import { Button } from '@agenda/ui';
+import { Button, Card } from '@agenda/ui';
 import { useQuery } from '@tanstack/react-query';
-import { createRootRoute, createRoute, createRouter, Link, Outlet } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  Outlet,
+  useRouterState,
+} from '@tanstack/react-router';
+import { CalendarDays, Clock, Globe, LogOut, User } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
 
 import { AvailabilityPage } from './availability-page';
@@ -40,27 +48,48 @@ async function fetchMe(accessToken: string): Promise<MeResponse> {
 
 function RootLayout() {
   const auth = useAuth();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <Link to="/" className="text-lg font-semibold tracking-tight">
-            Agenda
-          </Link>
-          <div className="flex items-center gap-3">
-            {auth.isAuthenticated ? (
-              <>
-                <Button asChild variant="ghost" size="sm">
+      <header className="sticky top-0 z-10 border-b border-border bg-surface/85 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
+          <div className="flex items-center gap-6">
+            <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              </span>
+              Agenda
+            </Link>
+
+            {auth.isAuthenticated && (
+              <nav className="flex items-center gap-1" aria-label="Main navigation">
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className={pathname === '/app' ? 'bg-muted text-foreground' : ''}
+                >
                   <Link to="/app">Dashboard</Link>
                 </Button>
-                <Button asChild variant="ghost" size="sm">
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className={pathname === '/app/availability' ? 'bg-muted text-foreground' : ''}
+                >
                   <Link to="/app/availability">Availability</Link>
                 </Button>
-                <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
-                  Sign out
-                </Button>
-              </>
+              </nav>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {auth.isAuthenticated ? (
+              <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign out
+              </Button>
             ) : (
               <Button size="sm" onClick={() => void auth.signinRedirect()}>
                 Sign in
@@ -69,7 +98,8 @@ function RootLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-6 py-16">
+
+      <main className="mx-auto max-w-4xl px-6 py-10">
         <Outlet />
       </main>
     </div>
@@ -77,6 +107,7 @@ function RootLayout() {
 }
 
 export function HomePage() {
+  const auth = useAuth();
   const health = useQuery({
     queryKey: ['health'],
     queryFn: fetchHealth,
@@ -84,22 +115,35 @@ export function HomePage() {
   });
 
   return (
-    <section className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Agenda</h1>
-        <p className="text-muted-foreground">
-          Simple scheduling for professionals. Share your availability and let guests book a time.
-        </p>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <Button onClick={() => void health.refetch()}>Check API status</Button>
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {health.isPending && 'Checking API status...'}
-          {health.isSuccess && `API status: ${health.data.status}`}
-          {health.isError && 'API status: unavailable'}
+    <section className="mx-auto max-w-2xl space-y-8 py-12 text-center">
+      <div className="space-y-3">
+        <h1 className="text-4xl font-semibold tracking-tight">Scheduling, made simple.</h1>
+        <p className="text-base text-muted-foreground">
+          Define your weekly availability, share your booking link, and let guests pick a time in
+          their own timezone.
         </p>
       </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {auth.isAuthenticated ? (
+          <Button asChild size="lg">
+            <Link to="/app/availability">Manage availability</Link>
+          </Button>
+        ) : (
+          <Button size="lg" onClick={() => void auth.signinRedirect()}>
+            Get started
+          </Button>
+        )}
+        <Button variant="secondary" size="lg" onClick={() => void health.refetch()}>
+          Check API status
+        </Button>
+      </div>
+
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {health.isPending && 'Checking API status...'}
+        {health.isSuccess && `API status: ${health.data.status}`}
+        {health.isError && 'API status: unavailable'}
+      </p>
     </section>
   );
 }
@@ -121,40 +165,65 @@ function DashboardPage() {
 
   if (!auth.isAuthenticated) {
     return (
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">Sign in to manage your scheduling profile.</p>
+      <Card className="mx-auto max-w-md space-y-4 text-center">
+        <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">Sign in to manage your scheduling profile.</p>
         <Button onClick={() => void auth.signinRedirect()}>Sign in</Button>
-      </section>
+      </Card>
     );
   }
 
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      {me.isPending && <p className="text-sm text-muted-foreground">Loading profile...</p>}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Your scheduling profile and booking settings.
+          </p>
+        </div>
+        <Button asChild variant="secondary">
+          <Link to="/app/availability">Edit availability</Link>
+        </Button>
+      </div>
+
+      {me.isPending && <Card className="h-32 animate-pulse bg-muted/40" />}
       {me.isError && (
-        <p className="text-sm text-danger">Could not load your profile. Please try again.</p>
+        <Card className="border-danger/30 bg-danger-muted/50 text-sm text-danger">
+          Could not load your profile. Please try again.
+        </Card>
       )}
       {me.isSuccess && (
-        <dl className="grid gap-3 rounded-base border border-border p-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">Name</dt>
-            <dd className="font-medium">{me.data.name}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Username</dt>
-            <dd className="font-medium">/{me.data.username}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Timezone</dt>
-            <dd className="font-medium">{me.data.timezone}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Slot duration</dt>
-            <dd className="font-medium">{me.data.slotDurationMin} min</dd>
-          </div>
-        </dl>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="space-y-1 p-5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              Name
+            </div>
+            <p className="text-base font-medium">{me.data.name}</p>
+          </Card>
+          <Card className="space-y-1 p-5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              Username
+            </div>
+            <p className="text-base font-medium">/{me.data.username}</p>
+          </Card>
+          <Card className="space-y-1 p-5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              Timezone
+            </div>
+            <p className="text-base font-medium">{me.data.timezone}</p>
+          </Card>
+          <Card className="space-y-1 p-5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Slot duration
+            </div>
+            <p className="text-base font-medium tabular-nums">{me.data.slotDurationMin} min</p>
+          </Card>
+        </div>
       )}
     </section>
   );
