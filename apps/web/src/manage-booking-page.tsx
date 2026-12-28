@@ -273,7 +273,7 @@ export function ManageBookingPage({ token }: { token: string }) {
           <h2 className="text-lg font-semibold tracking-tight">Choose a new time</h2>
 
           <div className="grid gap-6 md:grid-cols-[1fr_200px]">
-            <div className="flex min-h-[20rem] items-center justify-center">
+            <div className="flex items-center justify-center overflow-x-auto md:min-h-[20rem]">
               <Calendar
                 mode="single"
                 month={month}
@@ -290,7 +290,7 @@ export function ManageBookingPage({ token }: { token: string }) {
               />
             </div>
 
-            <div className="flex min-h-[20rem] flex-col gap-2">
+            <div className="flex min-h-[10rem] flex-col gap-2 md:min-h-[20rem]">
               <h3 className="text-sm font-semibold">
                 {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
               </h3>
@@ -299,7 +299,7 @@ export function ManageBookingPage({ token }: { token: string }) {
                 <p className="text-sm text-muted-foreground">No available times for this day.</p>
               )}
               {slotsQuery.isSuccess && daySlots.length > 0 && (
-                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-1">
                   {daySlots.map((slot) => {
                     const isSelected = selectedSlot?.startUtc === slot.startUtc;
                     return (
@@ -343,7 +343,7 @@ export function ManageBookingPage({ token }: { token: string }) {
               and both of you will receive an email notification.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>
               Keep booking
             </Button>

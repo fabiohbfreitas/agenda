@@ -179,7 +179,7 @@ function AvailabilityForm({
               return (
                 <div
                   key={label}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
                 >
                   <div className="flex h-9 w-40 shrink-0 items-center gap-3">
                     <Switch
@@ -203,14 +203,14 @@ function AvailabilityForm({
                   ) : (
                     <div className="flex flex-1 flex-col gap-2">
                       {dayEntries.map(({ rule, index }, entryPos) => (
-                        <div key={index} className="flex flex-wrap items-center gap-2">
+                        <div key={index} className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <Input
                             id={`start-${index}`}
                             type="time"
                             aria-label={`${label} start time ${entryPos + 1}`}
                             value={rule.startTime}
                             onChange={(e) => updateRule(index, { startTime: e.target.value })}
-                            className="w-[7.25rem]"
+                            className="w-[6.75rem] sm:w-[7.25rem]"
                           />
                           <span className="text-muted-foreground" aria-hidden="true">
                             –
@@ -221,7 +221,7 @@ function AvailabilityForm({
                             aria-label={`${label} end time ${entryPos + 1}`}
                             value={rule.endTime}
                             onChange={(e) => updateRule(index, { endTime: e.target.value })}
-                            className="w-[7.25rem]"
+                            className="w-[6.75rem] sm:w-[7.25rem]"
                           />
                           <Button
                             variant="ghost"

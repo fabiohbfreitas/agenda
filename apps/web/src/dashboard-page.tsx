@@ -178,20 +178,20 @@ export function DashboardPage() {
         </Card>
       )}
       {me.isSuccess && (
-        <Card className="grid divide-y divide-border p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-          <div className="space-y-1 px-5 py-4">
+        <Card className="grid gap-px overflow-hidden bg-border p-0 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
             <p className="text-xs text-muted-foreground">Name</p>
-            <p className="text-sm font-medium">{me.data.name}</p>
+            <p className="truncate text-sm font-medium">{me.data.name}</p>
           </div>
-          <div className="space-y-1 px-5 py-4">
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
             <p className="text-xs text-muted-foreground">Username</p>
-            <p className="text-sm font-medium">/{me.data.username}</p>
+            <p className="truncate text-sm font-medium">/{me.data.username}</p>
           </div>
-          <div className="space-y-1 px-5 py-4">
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
             <p className="text-xs text-muted-foreground">Timezone</p>
-            <p className="text-sm font-medium">{me.data.timezone}</p>
+            <p className="truncate text-sm font-medium">{me.data.timezone}</p>
           </div>
-          <div className="space-y-1 px-5 py-4">
+          <div className="min-w-0 space-y-1 bg-surface px-4 py-4 sm:px-5">
             <p className="text-xs text-muted-foreground">Slot duration</p>
             <p className="text-sm font-medium tabular-nums">{me.data.slotDurationMin} min</p>
           </div>
@@ -254,9 +254,9 @@ export function DashboardPage() {
             {bookingsQuery.data.bookings.map((booking) => (
               <div
                 key={booking.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
               >
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">
                       {formatInTimeZone(
@@ -273,7 +273,7 @@ export function DashboardPage() {
                   </div>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">{booking.guestName}</span>
-                    <span>{booking.guestEmail}</span>
+                    <span className="break-all">{booking.guestEmail}</span>
                   </p>
                   {booking.notes && (
                     <p className="text-xs text-muted-foreground">{booking.notes}</p>
@@ -284,6 +284,7 @@ export function DashboardPage() {
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="self-start sm:self-center"
                     onClick={() => {
                       setCancelError(null);
                       setBookingToCancel(booking);
@@ -327,7 +328,7 @@ export function DashboardPage() {
                   {cancelError}
                 </p>
               )}
-              <div className="mt-5 flex justify-end gap-2">
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="secondary" onClick={() => setBookingToCancel(null)}>
                   Keep booking
                 </Button>

@@ -9,6 +9,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Select,
 } from '@agenda/ui';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -242,28 +243,29 @@ function SettingsForm({
             </form.Field>
           </div>
 
-          <form.Field name="timezone">
-            {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor="settings-timezone">Timezone</Label>
-                <select
-                  id="settings-timezone"
-                  value={field.state.value}
-                  onChange={(e) => {
-                    setSavedNotice(false);
-                    field.handleChange(e.target.value);
-                  }}
-                  className="h-9 w-full max-w-sm cursor-pointer rounded-base border border-border bg-surface px-2.5 text-sm text-foreground shadow-2xs transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  {timezones.map((tz) => (
-                    <option key={tz} value={tz}>
-                      {tz.replaceAll('_', ' ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </form.Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <form.Field name="timezone">
+              {(field) => (
+                <div className="space-y-1.5">
+                  <Label htmlFor="settings-timezone">Timezone</Label>
+                  <Select
+                    id="settings-timezone"
+                    value={field.state.value}
+                    onChange={(e) => {
+                      setSavedNotice(false);
+                      field.handleChange(e.target.value);
+                    }}
+                  >
+                    {timezones.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz.replaceAll('_', ' ')}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+            </form.Field>
+          </div>
         </Card>
 
         <Card className="space-y-5">
@@ -348,26 +350,26 @@ function SettingsForm({
         </Card>
       </form>
 
-      <Card className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h2 className="text-base font-semibold tracking-tight">Reset scheduling settings</h2>
           <p className="text-sm text-muted-foreground">
             Restore timezone, slot duration, buffer, notice and booking window to defaults.
           </p>
         </div>
-        <Button variant="secondary" onClick={onReset}>
+        <Button variant="secondary" className="shrink-0" onClick={onReset}>
           Reset to defaults
         </Button>
       </Card>
 
-      <Card className="flex flex-wrap items-center justify-between gap-4 border-danger/30">
+      <Card className="flex flex-col items-start justify-between gap-4 border-danger/30 sm:flex-row sm:items-center">
         <div className="space-y-1">
           <h2 className="text-base font-semibold tracking-tight text-danger">Delete account</h2>
           <p className="text-sm text-muted-foreground">
             Permanently remove your profile, availability, overrides and bookings.
           </p>
         </div>
-        <Button variant="danger" onClick={onDelete}>
+        <Button variant="danger" className="shrink-0" onClick={onDelete}>
           Delete account
         </Button>
       </Card>
@@ -453,7 +455,7 @@ export function SettingsPage() {
               minimum notice (2 h), max days ahead (60), and turns off holiday blocking.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setResetOpen(false)}>
               Cancel
             </Button>
@@ -473,7 +475,7 @@ export function SettingsPage() {
               all bookings.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
               Keep account
             </Button>

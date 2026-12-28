@@ -297,7 +297,7 @@ export function OverridesPage() {
           </div>
 
           {!isBlocked && (
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="override-start">Start time</Label>
                 <Input
@@ -305,7 +305,7 @@ export function OverridesPage() {
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-32"
+                  className="w-full sm:w-32"
                 />
               </div>
               <div className="space-y-1.5">
@@ -315,7 +315,7 @@ export function OverridesPage() {
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-32"
+                  className="w-full sm:w-32"
                 />
               </div>
             </div>
@@ -342,9 +342,9 @@ export function OverridesPage() {
             {overrides.map((override) => (
               <div
                 key={override.id}
-                className="flex items-center justify-between gap-4 px-5 py-3.5"
+                className="flex items-start justify-between gap-3 px-4 py-3.5 sm:items-center sm:gap-4 sm:px-5"
               >
-                <div className="space-y-0.5">
+                <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">{override.date}</span>
                     <span

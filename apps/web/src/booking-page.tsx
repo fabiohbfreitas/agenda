@@ -16,6 +16,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Select,
   Textarea,
 } from '@agenda/ui';
 import { useForm } from '@tanstack/react-form';
@@ -420,7 +421,7 @@ export function BookingPage({ username }: { username: string }) {
       <Card className="overflow-hidden p-0">
         <div className="grid divide-y divide-border lg:grid-cols-[260px_1fr_240px] lg:divide-x lg:divide-y-0">
           {/* Host info */}
-          <aside className="flex flex-col gap-5 p-6">
+          <aside className="flex flex-col gap-5 p-5 sm:p-6">
             <div className="space-y-3">
               <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                 {initial}
@@ -438,27 +439,27 @@ export function BookingPage({ username }: { username: string }) {
               </p>
             </div>
 
-            <div className="mt-auto space-y-1.5 pt-4">
+            <div className="mt-auto space-y-1.5 pt-2 lg:pt-4">
               <Label htmlFor="visitor-timezone" className="text-xs">
                 Timezone
               </Label>
-              <select
+              <Select
                 id="visitor-timezone"
                 value={visitorTimezone}
                 onChange={(event) => setVisitorTimezone(event.target.value)}
-                className="h-9 w-full cursor-pointer rounded-base border border-border bg-surface px-2.5 text-xs text-foreground shadow-2xs transition-colors hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="text-xs"
               >
                 {timezones.map((tz) => (
                   <option key={tz} value={tz}>
                     {tz.replaceAll('_', ' ')}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </aside>
 
           {/* Calendar */}
-          <div className="flex min-h-[22rem] items-center justify-center p-6">
+          <div className="flex items-center justify-center overflow-x-auto p-4 sm:p-6 lg:min-h-[22rem]">
             <Calendar
               mode="single"
               month={month}
@@ -473,7 +474,7 @@ export function BookingPage({ username }: { username: string }) {
           </div>
 
           {/* Time slots */}
-          <div className="flex min-h-[22rem] flex-col gap-3 p-6">
+          <div className="flex min-h-[10rem] flex-col gap-3 p-5 sm:p-6 lg:min-h-[22rem]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">
                 {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
@@ -500,7 +501,7 @@ export function BookingPage({ username }: { username: string }) {
             )}
 
             {slotsQuery.isSuccess && daySlots.length > 0 && (
-              <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+              <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-1">
                 {daySlots.map((slot) => {
                   const isSelected = selectedSlot?.startUtc === slot.startUtc;
                   return (

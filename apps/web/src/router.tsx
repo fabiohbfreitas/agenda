@@ -39,8 +39,8 @@ function RootLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border bg-surface/85 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-4xl flex-col px-4 sm:px-6 md:h-14 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="flex h-14 items-center justify-between md:h-auto md:justify-start md:gap-6">
             <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -48,45 +48,68 @@ function RootLayout() {
               Agenda
             </Link>
 
-            {auth.isAuthenticated && (
-              <nav className="flex items-center gap-1" aria-label="Main navigation">
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={pathname === '/app' ? 'bg-muted text-foreground' : ''}
-                >
-                  <Link to="/app">Dashboard</Link>
+            <div className="flex items-center gap-2 md:hidden">
+              {auth.isAuthenticated ? (
+                <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
+                  Sign out
                 </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={pathname === '/app/availability' ? 'bg-muted text-foreground' : ''}
-                >
-                  <Link to="/app/availability">Availability</Link>
+              ) : (
+                <Button size="sm" onClick={() => void auth.signinRedirect()}>
+                  Sign in
                 </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={pathname === '/app/overrides' ? 'bg-muted text-foreground' : ''}
-                >
-                  <Link to="/app/overrides">Overrides</Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={pathname === '/app/settings' ? 'bg-muted text-foreground' : ''}
-                >
-                  <Link to="/app/settings">Settings</Link>
-                </Button>
-              </nav>
-            )}
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {auth.isAuthenticated && (
+            <nav
+              className="-mx-4 flex items-center gap-1 overflow-x-auto border-t border-border px-4 py-2 sm:-mx-6 sm:px-6 md:mx-0 md:flex-1 md:border-t-0 md:px-0 md:py-0"
+              aria-label="Main navigation"
+            >
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className={pathname === '/app' ? 'shrink-0 bg-muted text-foreground' : 'shrink-0'}
+              >
+                <Link to="/app">Dashboard</Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className={
+                  pathname === '/app/availability'
+                    ? 'shrink-0 bg-muted text-foreground'
+                    : 'shrink-0'
+                }
+              >
+                <Link to="/app/availability">Availability</Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className={
+                  pathname === '/app/overrides' ? 'shrink-0 bg-muted text-foreground' : 'shrink-0'
+                }
+              >
+                <Link to="/app/overrides">Overrides</Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className={
+                  pathname === '/app/settings' ? 'shrink-0 bg-muted text-foreground' : 'shrink-0'
+                }
+              >
+                <Link to="/app/settings">Settings</Link>
+              </Button>
+            </nav>
+          )}
+
+          <div className="hidden items-center gap-2 md:flex">
             {auth.isAuthenticated ? (
               <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
                 Sign out
@@ -100,7 +123,7 @@ function RootLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
         <Outlet />
       </main>
     </div>
@@ -116,9 +139,11 @@ export function HomePage() {
   });
 
   return (
-    <section className="mx-auto max-w-2xl space-y-8 py-12 text-center">
+    <section className="mx-auto max-w-2xl space-y-8 py-8 text-center sm:py-12">
       <div className="space-y-3">
-        <h1 className="text-4xl font-semibold tracking-tight">Schedule meetings in any timezone</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          Schedule meetings in any timezone
+        </h1>
         <p className="text-base text-muted-foreground">
           Share your availability and let guests pick a time.
         </p>
