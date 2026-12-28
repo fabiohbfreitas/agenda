@@ -1,7 +1,9 @@
 import {
   computeAvailableSlots,
   type BookingConfirmation,
+  type BookingScope,
   type CreateBookingInput,
+  type HostBookingItem,
   type ManagedBooking,
   type RescheduleBookingInput,
 } from '@agenda/contracts';
@@ -26,6 +28,8 @@ export interface BookingsRepository {
     input: RescheduleBookingInput,
     now: Date,
   ): Promise<ManagedBooking>;
+  findByHostAndScope(userId: string, scope: BookingScope, now: Date): Promise<HostBookingItem[]>;
+  cancelByHost(userId: string, bookingId: string): Promise<HostBookingItem>;
 }
 
 export const BOOKINGS_REPOSITORY = Symbol('BOOKINGS_REPOSITORY');
@@ -309,6 +313,89 @@ export class PrismaBookingsRepository implements BookingsRepository {
       });
 
       return mapManagedBooking(updated);
+    });
+  }
+
+  async findByHostAndScope(
+    userId: string,
+    scope: BookingScope,
+    now: Date,
+  ): Promise<HostBookingItem[]> {
+    const where =
+      scope === 'cancelled'
+        ? { userId, status: 'CANCELLED' as const }
+        : scope === 'past'
+          ? { userId, status: 'CONFIRMED' as const, startUtc: { lt: now } }
+          : { userId, status: 'CONFIRMED' as const, startUtc: { gte: now } };
+
+    const bookings = await this.prisma.booking.findMany({
+      where,
+      orderBy: { startUtc: scope === 'upcoming' ? 'asc' : 'desc' },
+      select: {
+        id: true,
+        startUtc: true,
+        endUtc: true,
+        guestName: true,
+        guestEmail: true,
+        notes: true,
+        status: true,
+        manageToken: true,
+      },
+    });
+
+    return bookings.map((b) => ({
+      ...b,
+      startUtc: b.startUtc.toISOString(),
+      endUtc: b.endUtc.toISOString(),
+    }));
+  }
+
+  async cancelByHost(userId: string, bookingId: string): Promise<HostBookingItem> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findFirst({
+        where: { id: bookingId, userId },
+        include: { user: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Booking not found');
+      }
+      if (existing.status === 'CANCELLED') {
+        throw new ConflictException('Booking is already cancelled');
+      }
+
+      const updated = await tx.booking.update({
+        where: { id: existing.id },
+        data: { status: 'CANCELLED' },
+        select: {
+          id: true,
+          startUtc: true,
+          endUtc: true,
+          guestName: true,
+          guestEmail: true,
+          notes: true,
+          status: true,
+          manageToken: true,
+        },
+      });
+
+      await this.mailer.sendBookingCancellation({
+        bookingId: existing.id,
+        startUtc: existing.startUtc,
+        endUtc: existing.endUtc,
+        hostName: existing.user.name,
+        hostEmail: existing.user.email,
+        hostTimezone: existing.user.timezone,
+        guestName: existing.guestName,
+        guestEmail: existing.guestEmail,
+        notes: existing.notes,
+        manageToken: existing.manageToken,
+      });
+
+      return {
+        ...updated,
+        startUtc: updated.startUtc.toISOString(),
+        endUtc: updated.endUtc.toISOString(),
+      };
     });
   }
 }
