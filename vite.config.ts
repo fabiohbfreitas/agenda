@@ -4,7 +4,7 @@ export default defineConfig({
   fmt: {
     singleQuote: true,
     semi: true,
-    ignorePatterns: ['pnpm-lock.yaml', 'docs/**'],
+    ignorePatterns: ['pnpm-lock.yaml', 'docs/**', '*.sarif'],
   },
   lint: {
     plugins: ['typescript', 'unicorn', 'oxc', 'import'],
