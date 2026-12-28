@@ -53,7 +53,7 @@ export default defineConfig({
         cache: false,
       },
       'verify:full': {
-        command: 'pnpm --filter @agenda/e2e test:e2e',
+        command: 'sh scripts/verify-full.sh',
         dependsOn: ['verify'],
         cache: false,
       },
