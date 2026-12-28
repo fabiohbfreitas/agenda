@@ -21,8 +21,8 @@ COPY --from=schema-tool /src/EnsureSchema.class /opt/keycloak/EnsureSchema.class
 COPY realm.prod.json /opt/keycloak/data/import/realm.json
 COPY --chmod=755 entrypoint.sh /opt/keycloak/entrypoint.sh
 
-# Keep JVM memory and DB pool within Render Free (512 MB) and Basic Postgres limits.
-ENV JAVA_OPTS_APPEND="-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m"
+# Keep total RSS (heap + metaspace + GC + native) under Render Free's 512 MiB limit.
+ENV JAVA_OPTS_APPEND="-Xms64m -Xmx192m -XX:MaxMetaspaceSize=112m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 ENV KC_DB=postgres
 ENV KC_DB_SCHEMA=keycloak
 ENV KC_DB_POOL_INITIAL_SIZE=1
@@ -31,6 +31,7 @@ ENV KC_DB_POOL_MAX_SIZE=5
 ENV KC_CACHE=local
 ENV KC_HEALTH_ENABLED=true
 ENV KC_HTTP_ENABLED=true
+ENV KC_HTTP_HOST=0.0.0.0
 ENV KC_PROXY_HEADERS=xforwarded
 
 EXPOSE 8080
