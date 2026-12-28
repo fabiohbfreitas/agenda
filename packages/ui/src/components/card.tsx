@@ -7,7 +7,7 @@ export type CardProps = ComponentProps<'div'>;
 export function Card({ className, ...props }: CardProps) {
   return (
     <div
-      className={cn('rounded-base border border-border bg-background p-6', className)}
+      className={cn('rounded-xl border border-border bg-surface p-6 shadow-xs', className)}
       {...props}
     />
   );
