@@ -36,7 +36,9 @@ describe('HomePage', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Scheduling, made simple.' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Schedule meetings in any timezone' }),
+    ).toBeInTheDocument();
     expect(await screen.findByText('API status: ok')).toBeInTheDocument();
   });
 

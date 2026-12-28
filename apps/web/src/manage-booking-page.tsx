@@ -205,12 +205,13 @@ export function ManageBookingPage({ token }: { token: string }) {
               {whenDate} at {whenTime}
             </span>
           </p>
-          <p className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <span className="tabular-nums">
-              {booking.host.slotDurationMin} min · {visitorTimezone.replaceAll('_', ' ')}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              <span className="tabular-nums">{booking.host.slotDurationMin} min</span>
             </span>
-          </p>
+            <span>{visitorTimezone.replaceAll('_', ' ')}</span>
+          </div>
         </div>
 
         {booking.notes && (
@@ -269,12 +270,7 @@ export function ManageBookingPage({ token }: { token: string }) {
 
       {isConfirmed && rescheduleOpen && (
         <Card className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold tracking-tight">Choose a new time</h2>
-            <p className="text-sm text-muted-foreground">
-              Select a date and available slot to move this booking.
-            </p>
-          </div>
+          <h2 className="text-lg font-semibold tracking-tight">Choose a new time</h2>
 
           <div className="grid gap-6 md:grid-cols-[1fr_200px]">
             <div className="flex min-h-[20rem] items-center justify-center">

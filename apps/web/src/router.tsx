@@ -8,7 +8,7 @@ import {
   Outlet,
   useRouterState,
 } from '@tanstack/react-router';
-import { CalendarDays, LogOut } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
 
 import { AvailabilityPage } from './availability-page';
@@ -89,7 +89,6 @@ function RootLayout() {
           <div className="flex items-center gap-2">
             {auth.isAuthenticated ? (
               <Button variant="secondary" size="sm" onClick={() => void auth.signoutRedirect()}>
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Sign out
               </Button>
             ) : (
@@ -119,10 +118,9 @@ export function HomePage() {
   return (
     <section className="mx-auto max-w-2xl space-y-8 py-12 text-center">
       <div className="space-y-3">
-        <h1 className="text-4xl font-semibold tracking-tight">Scheduling, made simple.</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">Schedule meetings in any timezone</h1>
         <p className="text-base text-muted-foreground">
-          Define your weekly availability, share your booking link, and let guests pick a time in
-          their own timezone.
+          Share your availability and let guests pick a time.
         </p>
       </div>
 

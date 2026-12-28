@@ -6,7 +6,7 @@ import {
 import { Button, Card, Input, Label, Switch } from '@agenda/ui';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 
@@ -87,13 +87,8 @@ function AvailabilityForm({
         void form.handleSubmit();
       }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>
-          <p className="text-sm text-muted-foreground">
-            Configure when people can book time with you each week.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Availability</h1>
 
         <div className="flex items-center gap-3">
           <div className="flex min-w-[4.5rem] justify-end">
@@ -259,10 +254,8 @@ function AvailabilityForm({
         </form.Field>
       </Card>
 
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-        Times are saved in your profile timezone. Adjacent intervals like 09:00–12:00 and
-        12:00–17:00 are allowed.
+      <p className="text-xs text-muted-foreground">
+        Times use your profile timezone. Adjacent intervals are allowed.
       </p>
     </form>
   );

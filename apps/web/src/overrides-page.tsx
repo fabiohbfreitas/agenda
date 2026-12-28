@@ -6,7 +6,7 @@ import {
 } from '@agenda/contracts';
 import { Button, Card, Input, Label, Switch } from '@agenda/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CalendarOff, CheckCircle2, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from 'react-oidc-context';
 
@@ -190,13 +190,8 @@ export function OverridesPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Date overrides</h1>
-          <p className="text-sm text-muted-foreground">
-            Block days off, toggle national holidays, or set special hours for specific dates.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Date overrides</h1>
         <div className="min-h-7">
           {savedNotice && (
             <span
@@ -226,8 +221,7 @@ export function OverridesPage() {
           <div className="space-y-1">
             <h2 className="text-base font-semibold tracking-tight">Brazilian national holidays</h2>
             <p className="text-sm text-muted-foreground">
-              Automatically block fixed and movable national holidays. You can still reopen any date
-              with a custom override below.
+              Fixed and movable holidays. Custom overrides take precedence.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -328,7 +322,6 @@ export function OverridesPage() {
           )}
 
           <Button type="submit" disabled={upsertMutation.isPending}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
             {upsertMutation.isPending ? 'Saving...' : 'Add override'}
           </Button>
         </form>
@@ -339,10 +332,9 @@ export function OverridesPage() {
         <h2 className="text-base font-semibold tracking-tight">Saved overrides</h2>
         {overrides.length === 0 ? (
           <Card className="py-10 text-center">
-            <CalendarOff className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium">No date overrides yet</p>
+            <p className="text-sm font-medium">No date overrides</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Add a specific date above to block time off or customize your hours.
+              Add a date above to block a day off or set special hours.
             </p>
           </Card>
         ) : (
@@ -359,17 +351,12 @@ export function OverridesPage() {
                       className={
                         override.isBlocked
                           ? 'rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger'
-                          : 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground'
+                          : 'rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground tabular-nums'
                       }
                     >
-                      {override.isBlocked ? (
-                        'Blocked'
-                      ) : (
-                        <>
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {override.startTime} – {override.endTime}
-                        </>
-                      )}
+                      {override.isBlocked
+                        ? 'Blocked'
+                        : `${override.startTime} – ${override.endTime}`}
                     </span>
                   </div>
                   {override.label && (

@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatInTimeZone } from 'date-fns-tz';
-import { AlertCircle, CalendarDays, Check, Clock, Copy, Globe, Mail, User } from 'lucide-react';
+import { AlertCircle, Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 
@@ -141,12 +141,7 @@ export function DashboardPage() {
   return (
     <section className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Your scheduling profile and incoming bookings.
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <div className="flex flex-wrap items-center gap-2">
           {me.isSuccess && (
             <>
@@ -183,36 +178,24 @@ export function DashboardPage() {
         </Card>
       )}
       {me.isSuccess && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
-              Name
-            </div>
-            <p className="text-base font-medium">{me.data.name}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              Username
-            </div>
-            <p className="text-base font-medium">/{me.data.username}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              Timezone
-            </div>
-            <p className="text-base font-medium">{me.data.timezone}</p>
-          </Card>
-          <Card className="space-y-1 p-5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              Slot duration
-            </div>
-            <p className="text-base font-medium tabular-nums">{me.data.slotDurationMin} min</p>
-          </Card>
-        </div>
+        <Card className="grid divide-y divide-border p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="space-y-1 px-5 py-4">
+            <p className="text-xs text-muted-foreground">Name</p>
+            <p className="text-sm font-medium">{me.data.name}</p>
+          </div>
+          <div className="space-y-1 px-5 py-4">
+            <p className="text-xs text-muted-foreground">Username</p>
+            <p className="text-sm font-medium">/{me.data.username}</p>
+          </div>
+          <div className="space-y-1 px-5 py-4">
+            <p className="text-xs text-muted-foreground">Timezone</p>
+            <p className="text-sm font-medium">{me.data.timezone}</p>
+          </div>
+          <div className="space-y-1 px-5 py-4">
+            <p className="text-xs text-muted-foreground">Slot duration</p>
+            <p className="text-sm font-medium tabular-nums">{me.data.slotDurationMin} min</p>
+          </div>
+        </Card>
       )}
 
       {/* Bookings list */}
@@ -257,13 +240,12 @@ export function DashboardPage() {
 
         {bookingsQuery.isSuccess && bookingsQuery.data.bookings.length === 0 && (
           <Card className="py-12 text-center">
-            <CalendarDays className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-2 text-sm font-medium">No {scope} bookings</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {scope === 'upcoming'
-                ? 'Share your booking link to start receiving appointments.'
-                : `You have no ${scope} bookings yet.`}
-            </p>
+            <p className="text-sm font-medium">No {scope} bookings</p>
+            {scope === 'upcoming' && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Share your booking link to receive appointments.
+              </p>
+            )}
           </Card>
         )}
 
@@ -283,22 +265,15 @@ export function DashboardPage() {
                         "EEE, MMM d, yyyy 'at' HH:mm",
                       )}
                     </span>
-                    <span
-                      className={
-                        booking.status === 'CONFIRMED'
-                          ? 'rounded-full bg-success-muted px-2 py-0.5 text-[11px] font-medium text-success'
-                          : 'rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger'
-                      }
-                    >
-                      {booking.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}
-                    </span>
+                    {booking.status === 'CANCELLED' && (
+                      <span className="rounded-full bg-danger-muted px-2 py-0.5 text-[11px] font-medium text-danger">
+                        Cancelled
+                      </span>
+                    )}
                   </div>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">{booking.guestName}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      {booking.guestEmail}
-                    </span>
+                    <span>{booking.guestEmail}</span>
                   </p>
                   {booking.notes && (
                     <p className="text-xs text-muted-foreground">{booking.notes}</p>

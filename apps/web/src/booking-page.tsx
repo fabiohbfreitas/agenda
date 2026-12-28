@@ -23,7 +23,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
-import { AlertCircle, CalendarDays, CheckCircle2, Clock, Globe } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
@@ -170,13 +170,13 @@ function BookingDialogForm({
         void form.handleSubmit();
       }}
     >
-      <div className="flex items-center gap-3 rounded-base border border-border bg-muted/50 px-3.5 py-2.5 text-sm">
-        <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div className="tabular-nums">
-          <p className="font-medium">{formattedDate}</p>
-          <p className="text-xs text-muted-foreground">
-            {formattedTime} · {profile.slotDurationMin} min · {visitorTimezone.replaceAll('_', ' ')}
-          </p>
+      <div className="flex flex-col gap-1 rounded-base border border-border bg-muted/50 px-3.5 py-2.5 text-sm">
+        <p className="font-medium tabular-nums">
+          {formattedDate}, {formattedTime}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+          <span className="tabular-nums">{profile.slotDurationMin} min</span>
+          <span>{visitorTimezone.replaceAll('_', ' ')}</span>
         </div>
       </div>
 
@@ -439,8 +439,7 @@ export function BookingPage({ username }: { username: string }) {
             </div>
 
             <div className="mt-auto space-y-1.5 pt-4">
-              <Label htmlFor="visitor-timezone" className="flex items-center gap-1.5 text-xs">
-                <Globe className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <Label htmlFor="visitor-timezone" className="text-xs">
                 Timezone
               </Label>
               <select
@@ -561,9 +560,6 @@ export function BookingPage({ username }: { username: string }) {
               <>
                 <DialogHeader>
                   <DialogTitle>Book with {profile.name}</DialogTitle>
-                  <DialogDescription>
-                    Enter your details to reserve this time slot.
-                  </DialogDescription>
                 </DialogHeader>
                 <BookingDialogForm
                   profile={profile}
