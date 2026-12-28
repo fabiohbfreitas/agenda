@@ -144,6 +144,14 @@ O Blueprint [render.yaml](render.yaml) sobe os 4 recursos no Render (`agenda-db`
 
 > Variáveis `VITE_*` entram no build: sempre dispare um novo build ao alterá-las. No primeiro deploy do Keycloak, confira se o client `agenda-web` contém a URL real do frontend em _Root URL_, _Redirect URIs_, _Post logout redirect URIs_ e _Web origins_.
 
+### Deploy automático condicionado ao CI
+
+O deploy no Render usa `autoDeploy: false` e é disparado pelo job `deploy` em `.github/workflows/ci.yml` apenas quando `verify` e `e2e` passam na branch `main`. Configure no GitHub (**Settings → Secrets and variables → Actions**):
+
+- `RENDER_KEYCLOAK_DEPLOY_HOOK`
+- `RENDER_API_DEPLOY_HOOK`
+- `RENDER_WEB_DEPLOY_HOOK`
+
 ---
 
 ## Próximos passos

@@ -49,3 +49,29 @@ jobs:
           name: playwright-report
           path: artifacts/playwright-report
           retention-days: 14
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [verify, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Trigger Render deploys
+        env:
+          RENDER_KEYCLOAK_DEPLOY_HOOK: ${{ secrets.RENDER_KEYCLOAK_DEPLOY_HOOK }}
+          RENDER_API_DEPLOY_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+          RENDER_WEB_DEPLOY_HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+        run: |
+          for pair in \
+            "agenda-keycloak:$RENDER_KEYCLOAK_DEPLOY_HOOK" \
+            "agenda-api:$RENDER_API_DEPLOY_HOOK" \
+            "agenda-web:$RENDER_WEB_DEPLOY_HOOK"
+          do
+            name="${pair%%:*}"
+            hook="${pair#*:}"
+            if [ -n "$hook" ]; then
+              echo "Triggering deploy for $name..."
+              curl -fsS -X POST "$hook" > /dev/null
+            else
+              echo "Skipping $name (deploy hook secret not configured)."
+            fi
+          done

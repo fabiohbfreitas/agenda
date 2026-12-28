@@ -12,6 +12,7 @@ services:
     name: agenda-keycloak
     runtime: docker
     plan: free
+    autoDeploy: false
     dockerfilePath: ./infra/keycloak/Dockerfile
     dockerContext: ./infra/keycloak
     healthCheckPath: /health/ready
@@ -35,6 +36,7 @@ services:
     name: agenda-api
     runtime: node
     plan: free
+    autoDeploy: false
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @agenda/observability build && pnpm --filter @agenda/contracts build && pnpm --filter @agenda/api build
     startCommand: pnpm --filter @agenda/api exec prisma migrate deploy && node apps/api/dist/main.js
     healthCheckPath: /health
@@ -71,6 +73,7 @@ services:
   - type: web
     name: agenda-web
     runtime: static
+    autoDeploy: false
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @agenda/observability build && pnpm --filter @agenda/contracts build && pnpm --filter @agenda/web build
     staticPublishPath: apps/web/dist
     routes:
