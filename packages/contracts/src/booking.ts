@@ -15,6 +15,9 @@ export const rescheduleBookingSchema = z.object({
 
 export type RescheduleBookingInput = z.infer<typeof rescheduleBookingSchema>;
 
+export const bookingScopeSchema = z.enum(['upcoming', 'past', 'cancelled']);
+export type BookingScope = z.infer<typeof bookingScopeSchema>;
+
 export interface BookingConfirmation {
   id: string;
   startUtc: string;
@@ -33,4 +36,15 @@ export interface ManagedBooking extends BookingConfirmation {
     timezone: string;
     slotDurationMin: number;
   };
+}
+
+export interface HostBookingItem {
+  id: string;
+  startUtc: string;
+  endUtc: string;
+  guestName: string;
+  guestEmail: string;
+  notes: string | null;
+  status: 'CONFIRMED' | 'CANCELLED';
+  manageToken: string;
 }
