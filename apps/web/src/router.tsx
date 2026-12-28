@@ -12,6 +12,7 @@ import { CalendarDays, Clock, Globe, LogOut, User } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
 
 import { AvailabilityPage } from './availability-page';
+import { BookingPage } from './booking-page';
 
 interface HealthResponse {
   status: string;
@@ -182,9 +183,18 @@ function DashboardPage() {
             Your scheduling profile and booking settings.
           </p>
         </div>
-        <Button asChild variant="secondary">
-          <Link to="/app/availability">Edit availability</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          {me.isSuccess && (
+            <Button asChild variant="secondary">
+              <Link to="/$username" params={{ username: me.data.username }}>
+                View booking page
+              </Link>
+            </Button>
+          )}
+          <Button asChild variant="primary">
+            <Link to="/app/availability">Edit availability</Link>
+          </Button>
+        </div>
       </div>
 
       {me.isPending && <Card className="h-32 animate-pulse bg-muted/40" />}
@@ -245,8 +255,21 @@ const availabilityRoute = createRoute({
   path: '/app/availability',
   component: AvailabilityPage,
 });
+const publicBookingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/$username',
+  component: function PublicBookingRoute() {
+    const { username } = publicBookingRoute.useParams();
+    return <BookingPage username={username} />;
+  },
+});
 
-const routeTree = rootRoute.addChildren([indexRoute, dashboardRoute, availabilityRoute]);
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  dashboardRoute,
+  availabilityRoute,
+  publicBookingRoute,
+]);
 
 export const router = createRouter({ routeTree });
 
