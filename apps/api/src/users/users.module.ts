@@ -11,5 +11,6 @@ import { PrismaUsersRepository, USERS_REPOSITORY } from './users.repository.js';
       useClass: PrismaUsersRepository,
     },
   ],
+  exports: [USERS_REPOSITORY],
 })
 export class UsersModule {}

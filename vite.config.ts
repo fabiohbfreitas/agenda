@@ -41,7 +41,12 @@ export default defineConfig({
     tasks: {
       dev: {
         command: 'vp run --filter @agenda/web --filter @agenda/api --parallel dev',
-        dependsOn: ['@agenda/observability#build', '@agenda/api#build'],
+        dependsOn: [
+          '@agenda/observability#build',
+          '@agenda/contracts#build',
+          '@agenda/api#build',
+          '@agenda/api#migrate',
+        ],
         cache: false,
       },
       storybook: {

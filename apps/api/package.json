@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch dist/main.js",
     "build": "prisma generate && tsc -p tsconfig.build.json",
+    "migrate": "prisma migrate deploy",
     "start": "node dist/main.js",
     "test": "vp test run"
   },
   "dependencies": {
+    "@agenda/contracts": "workspace:*",
     "@agenda/observability": "workspace:*",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",

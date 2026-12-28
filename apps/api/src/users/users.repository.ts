@@ -1,3 +1,4 @@
+import { DEFAULT_AVAILABILITY_RULES } from '@agenda/contracts';
 import { Injectable } from '@nestjs/common';
 
 import type { AuthUser } from '../auth/auth.types.js';
@@ -62,14 +63,37 @@ export class PrismaUsersRepository implements UsersRepository {
     });
     const username = usernameTaken ? `${baseUsername}-${auth.sub.slice(0, 6)}` : baseUsername;
 
-    return this.prisma.user.create({
-      data: {
-        keycloakId: auth.sub,
-        username,
-        name: auth.name,
-        email: auth.email,
-      },
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          keycloakId: auth.sub,
+          username,
+          name: auth.name,
+          email: auth.email,
+          availabilityRules: {
+            createMany: {
+              data: [...DEFAULT_AVAILABILITY_RULES],
+            },
+          },
+        },
+      });
+    } catch (error) {
+      // Handle concurrent first-login requests for the same Keycloak user.
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: unknown }).code === 'P2002'
+      ) {
+        const created = await this.prisma.user.findUnique({
+          where: { keycloakId: auth.sub },
+        });
+        if (created) {
+          return created;
+        }
+      }
+      throw error;
+    }
   }
 
   async updateProfile(keycloakId: string, input: UpdateUserProfileInput): Promise<UserProfile> {

@@ -2,6 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+vi.mock('react-oidc-context', () => ({
+  useAuth: () => ({
+    isAuthenticated: false,
+    isLoading: false,
+    signinRedirect: vi.fn<() => Promise<void>>(),
+    signoutRedirect: vi.fn<() => Promise<void>>(),
+  }),
+}));
+
 import { HomePage } from './router';
 
 describe('HomePage', () => {
@@ -27,7 +36,7 @@ describe('HomePage', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Scheduling, made simple.' })).toBeInTheDocument();
     expect(await screen.findByText('API status: ok')).toBeInTheDocument();
   });
 

@@ -10,11 +10,14 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@agenda/contracts": "workspace:*",
     "@agenda/observability": "workspace:*",
     "@agenda/ui": "workspace:*",
     "@sentry/react": "^11.29.0",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.11",
     "@tanstack/react-router": "^1.172.1",
+    "lucide-react": "^1.96.0",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
