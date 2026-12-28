@@ -58,6 +58,33 @@ test.describe('Booking flow and visual checks', () => {
     // Confirm the booked slot disappears from the list.
     await expect(page.getByRole('button', { name: chosenTime, exact: true })).toHaveCount(0);
 
+    // Verify confirmation email with invite.ics arrived in Mailpit.
+    const mailpitUrl = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8026';
+    const messagesRes = await request.get(`${mailpitUrl}/api/v1/messages`);
+    expect(messagesRes.status()).toBe(200);
+    const messagesBody = (await messagesRes.json()) as {
+      messages: Array<{
+        ID: string;
+        Subject: string;
+        To: Array<{ Address: string }>;
+        Attachments: number;
+      }>;
+    };
+    const janeEmail = messagesBody.messages.find((msg) =>
+      msg.To.some((recipient) => recipient.Address === 'jane@example.com'),
+    );
+    expect(janeEmail).toBeTruthy();
+    expect(janeEmail?.Attachments).toBeGreaterThanOrEqual(1);
+
+    const detailRes = await request.get(`${mailpitUrl}/api/v1/message/${janeEmail?.ID}`);
+    expect(detailRes.status()).toBe(200);
+    const detail = (await detailRes.json()) as {
+      Text: string;
+      Attachments: Array<{ FileName: string }>;
+    };
+    expect(detail.Text).toContain('/booking/');
+    expect(detail.Attachments.some((att) => att.FileName === 'invite.ics')).toBe(true);
+
     // Real Postgres concurrency test against the next available slot.
     const nextSlotRes = await request.get(
       `/api/public/demo/slots?from=${new Date().toISOString().slice(0, 10)}&to=${new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)}`,
