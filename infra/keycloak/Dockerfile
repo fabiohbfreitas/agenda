@@ -1,3 +1,8 @@
+FROM eclipse-temurin:21-jdk AS schema-tool
+WORKDIR /src
+COPY EnsureSchema.java .
+RUN javac EnsureSchema.java
+
 FROM quay.io/keycloak/keycloak:26.0 AS builder
 
 ENV KC_DB=postgres
@@ -12,6 +17,7 @@ RUN /opt/keycloak/bin/kc.sh build
 FROM quay.io/keycloak/keycloak:26.0
 
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
+COPY --from=schema-tool /src/EnsureSchema.class /opt/keycloak/EnsureSchema.class
 COPY realm.prod.json /opt/keycloak/data/import/realm.json
 COPY --chmod=755 entrypoint.sh /opt/keycloak/entrypoint.sh
 

@@ -21,6 +21,14 @@ if [ -z "${KC_HOSTNAME:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
   export KC_HOSTNAME="${RENDER_EXTERNAL_URL}"
 fi
 
+# Ensure the dedicated Keycloak schema exists in shared Postgres before starting.
+if [ -n "${KC_DB_URL:-}" ] && [ -n "${KC_DB_SCHEMA:-}" ]; then
+  PG_JAR="$(ls /opt/keycloak/lib/lib/main/org.postgresql.postgresql-*.jar 2>/dev/null | head -n 1 || true)"
+  if [ -n "${PG_JAR}" ]; then
+    java -cp "/opt/keycloak:${PG_JAR}" EnsureSchema
+  fi
+fi
+
 # Bind Keycloak to Render's dynamically assigned PORT when present.
 export KC_HTTP_PORT="${PORT:-8080}"
 
