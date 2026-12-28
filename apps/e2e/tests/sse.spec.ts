@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Real-time slot updates (SSE)', () => {
-  test('removes a slot in real time when another visitor books it', async ({
+  test('warns inside the open booking dialog and removes the slot in real time', async ({
     browser,
     request,
   }) => {
@@ -21,7 +21,7 @@ test.describe('Real-time slot updates (SSE)', () => {
       await expect(hostPage).toHaveURL(/\/app/);
       await expect(hostPage.getByText('/demo')).toBeVisible();
 
-      // Guest opens /demo and sees available slots (SSE stream subscribed).
+      // Guest opens /demo, sees available slots, and opens the dialog for the target slot.
       await guestPage.goto('/demo');
       const slotButtons = guestPage.getByRole('button', { name: /^\d{2}:\d{2}$/ });
       await expect(slotButtons.first()).toBeVisible();
@@ -35,8 +35,12 @@ test.describe('Real-time slot updates (SSE)', () => {
       expect(targetSlot).toBeTruthy();
 
       const initialCount = await slotButtons.count();
+      await slotButtons.nth(4).click();
 
-      // Another visitor books that slot via API; guestPage must update via SSE without reload.
+      const dialog = guestPage.getByRole('dialog');
+      await expect(dialog.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
+
+      // Another visitor books the exact same slot while the dialog is open.
       const bookRes = await request.post('/api/public/demo/bookings', {
         data: {
           startUtc: targetSlot,
@@ -45,6 +49,15 @@ test.describe('Real-time slot updates (SSE)', () => {
         },
       });
       expect(bookRes.status()).toBe(201);
+
+      // Dialog immediately informs the user and replaces Confirm with Choose another time.
+      await expect(
+        dialog.getByText(
+          'This time slot was just booked by someone else. Please choose another time.',
+        ),
+      ).toBeVisible();
+      await dialog.getByRole('button', { name: 'Choose another time' }).click();
+      await expect(dialog).toBeHidden();
 
       await expect(guestPage.getByText('Availability updated')).toBeVisible();
       await expect(slotButtons).toHaveCount(initialCount - 1);
