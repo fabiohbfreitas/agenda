@@ -3,11 +3,12 @@ import {
   type BookingConfirmation,
   type CreateBookingInput,
 } from '@agenda/contracts';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { addDays } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { randomBytes } from 'node:crypto';
 
+import { MAILER_SERVICE, type MailerService } from '../mail/mailer.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface BookingsRepository {
@@ -22,7 +23,10 @@ export const BOOKINGS_REPOSITORY = Symbol('BOOKINGS_REPOSITORY');
 
 @Injectable()
 export class PrismaBookingsRepository implements BookingsRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(MAILER_SERVICE) private readonly mailer: MailerService,
+  ) {}
 
   async createWithLock(
     username: string,
@@ -94,6 +98,20 @@ export class PrismaBookingsRepository implements BookingsRepository {
           status: 'CONFIRMED',
           manageToken,
         },
+      });
+
+      // Send inside the transaction so SMTP failure rolls back the booking atomically.
+      await this.mailer.sendBookingConfirmation({
+        bookingId: booking.id,
+        startUtc: booking.startUtc,
+        endUtc: booking.endUtc,
+        hostName: host.name,
+        hostEmail: host.email,
+        hostTimezone: host.timezone,
+        guestName: booking.guestName,
+        guestEmail: booking.guestEmail,
+        notes: booking.notes,
+        manageToken: booking.manageToken,
       });
 
       return {
