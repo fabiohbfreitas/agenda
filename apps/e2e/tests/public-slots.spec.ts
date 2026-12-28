@@ -20,6 +20,15 @@ test.describe('Public booking page', () => {
 
     await page.getByLabel('Timezone').selectOption('UTC');
     await expect(page.getByLabel('Timezone')).toHaveValue('UTC');
+
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const tomorrowDay = String(Number(tomorrow.toISOString().slice(8, 10)));
+    await page
+      .locator('button[aria-label]')
+      .filter({ hasText: new RegExp(`^${tomorrowDay}$`) })
+      .first()
+      .click();
+
     await expect(page.getByRole('button', { name: /^\d{2}:\d{2}$/ }).first()).toBeVisible();
   });
 });
