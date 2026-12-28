@@ -209,6 +209,7 @@ function BookingDialogForm({
               placeholder="Jane Doe"
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
               required
             />
           </div>
@@ -225,6 +226,7 @@ function BookingDialogForm({
               placeholder="jane@example.com"
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
               required
             />
           </div>
@@ -240,6 +242,7 @@ function BookingDialogForm({
               placeholder="Share anything that will help prepare for our meeting..."
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
             />
           </div>
         )}

@@ -50,12 +50,15 @@ test.describe('Real-time slot updates (SSE)', () => {
       });
       expect(bookRes.status()).toBe(201);
 
-      // Dialog immediately informs the user and replaces Confirm with Choose another time.
+      // Dialog immediately informs the user, disables inputs and replaces Confirm.
       await expect(
         dialog.getByText(
           'This time slot was just booked by someone else. Please choose another time.',
         ),
       ).toBeVisible();
+      await expect(dialog.getByLabel('Your name')).toBeDisabled();
+      await expect(dialog.getByLabel('Email address')).toBeDisabled();
+      await expect(dialog.getByLabel('Additional notes (optional)')).toBeDisabled();
       await dialog.getByRole('button', { name: 'Choose another time' }).click();
       await expect(dialog).toBeHidden();
 
