@@ -13,8 +13,9 @@ Sistema de agendamento no estilo Cal.com: cada profissional define sua disponibi
 ## Primeiros passos
 
 ```bash
-pnpm install        # instala dependências e ativa os git hooks
-pnpm vp run dev     # sobe web e API em modo desenvolvimento
+pnpm install             # instala dependências e ativa os git hooks
+pnpm vp run dev          # sobe web (localhost:5173) e API (localhost:3001)
+pnpm vp run storybook    # sobe o Storybook (localhost:6006)
 ```
 
 ## Validação
