@@ -29,6 +29,7 @@ Sistema de agendamento no estilo Cal.com onde cada profissional define sua dispo
 - **Regras flexíveis por perfil:** em `/app/settings`, o profissional ajusta fuso horário, duração, intervalo entre agendamentos, antecedência mínima e janela máxima, além de poder restaurar padrões ou excluir a conta.
 - **Acesso seguro e sem senhas no banco da app:** login via OIDC (Keycloak) com PKCE, já provisionando o perfil e uma disponibilidade inicial no primeiro acesso.
 - **Interface consistente e acessível:** componentes próprios em `@agenda/ui` (Radix UI + Tailwind v4) documentados no Storybook e verificados com `axe` nos fluxos principais.
+- **Erros padronizados e API autodocumentada:** todas as respostas de erro seguem RFC 9457 (`application/problem+json` com `type`, `title`, `status`, `detail` e `issues` para validação). A documentação interativa OpenAPI fica disponível em `/docs` (Scalar) com o schema JSON em `/openapi.json`.
 - **Erros detectados cedo:** observabilidade com Sentry integrada no frontend e no backend (ativada automaticamente quando há DSN configurado).
 
 ---
