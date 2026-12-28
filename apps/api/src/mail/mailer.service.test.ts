@@ -69,4 +69,45 @@ describe('SmtpMailerService', () => {
     expect(mail.html).toContain('Booking cancelled');
     expect(mail.html).toContain('Demo &lt;Host&gt;');
   });
+
+  it('sends confirmation email over Brevo HTTP API when BREVO_API_KEY is set', async () => {
+    const previousKey = process.env.BREVO_API_KEY;
+    const previousFrom = process.env.SMTP_FROM;
+    process.env.BREVO_API_KEY = 'xkeysib-test-key';
+    process.env.SMTP_FROM = 'Agenda <no-reply@example.com>';
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ messageId: 'msg-1' }), { status: 201 }));
+
+    try {
+      const service = new SmtpMailerService();
+      await service.sendBookingConfirmation({ ...basePayload, locale: 'pt-BR' });
+
+      expect(sendMailMock).not.toHaveBeenCalled();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0] ?? [];
+      expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+      expect((init?.headers as Record<string, string>)['api-key']).toBe('xkeysib-test-key');
+
+      const parsed = JSON.parse(String(init?.body)) as {
+        sender: { name: string; email: string };
+        to: Array<{ email: string }>;
+        subject: string;
+        attachment: Array<{ name: string; content: string }>;
+      };
+      expect(parsed.sender).toEqual({ name: 'Agenda', email: 'no-reply@example.com' });
+      expect(parsed.to).toEqual([{ email: 'maria@example.com' }, { email: 'demo@agenda.local' }]);
+      expect(parsed.attachment[0]?.name).toBe('invite.ics');
+      expect(Buffer.from(parsed.attachment[0]?.content ?? '', 'base64').toString('utf8')).toContain(
+        'BEGIN:VCALENDAR',
+      );
+    } finally {
+      fetchSpy.mockRestore();
+      if (previousKey === undefined) delete process.env.BREVO_API_KEY;
+      else process.env.BREVO_API_KEY = previousKey;
+      if (previousFrom === undefined) delete process.env.SMTP_FROM;
+      else process.env.SMTP_FROM = previousFrom;
+    }
+  });
 });

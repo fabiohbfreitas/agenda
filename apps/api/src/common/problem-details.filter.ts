@@ -106,6 +106,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const problem = buildProblemDetails(exception, request.originalUrl || request.url);
 
     if (problem.status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      console.error(`[${problem.status}] ${problem.instance}`, exception);
       Sentry.captureException(exception);
     }
 

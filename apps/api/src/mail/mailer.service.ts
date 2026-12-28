@@ -47,11 +47,32 @@ function formatWhenHost(startUtc: Date, hostTimezone: string, locale: SupportedL
   });
 }
 
+function parseSender(from: string): { name?: string; email: string } {
+  const match = from.match(/^\s*"?([^"<]+?)"?\s*<([^>]+)>\s*$/);
+  if (match && match[2]) {
+    return { name: match[1]?.trim() || 'Agenda', email: match[2].trim() };
+  }
+  return { email: from.trim() };
+}
+
+interface OutgoingEmail {
+  to: string[];
+  subject: string;
+  text: string;
+  html: string;
+  attachments?: Array<{
+    filename: string;
+    content: string;
+    contentType: string;
+  }>;
+}
+
 @Injectable()
 export class SmtpMailerService implements MailerService {
   private readonly transporter: Transporter;
   private readonly from: string;
   private readonly webOrigin: string;
+  private readonly brevoApiKey: string | undefined;
 
   constructor() {
     const host = process.env.SMTP_HOST ?? '127.0.0.1';
@@ -61,12 +82,56 @@ export class SmtpMailerService implements MailerService {
 
     this.from = process.env.SMTP_FROM ?? 'Agenda <noreply@agenda.local>';
     this.webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:5173';
+    this.brevoApiKey = process.env.BREVO_API_KEY?.trim() || undefined;
 
     this.transporter = nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
       ...(user && pass ? { auth: { user, pass } } : {}),
+    });
+  }
+
+  private async send(email: OutgoingEmail): Promise<void> {
+    if (this.brevoApiKey) {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.brevoApiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: parseSender(this.from),
+          to: email.to.map((address) => ({ email: address })),
+          subject: email.subject,
+          textContent: email.text,
+          htmlContent: email.html,
+          ...(email.attachments && email.attachments.length > 0
+            ? {
+                attachment: email.attachments.map((att) => ({
+                  name: att.filename,
+                  content: Buffer.from(att.content, 'utf8').toString('base64'),
+                })),
+              }
+            : {}),
+        }),
+      });
+
+      if (!response.ok) {
+        const body = await response.text().catch(() => '');
+        throw new Error(`Brevo API error (${response.status}): ${body}`);
+      }
+      return;
+    }
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: email.to,
+      subject: email.subject,
+      text: email.text,
+      html: email.html,
+      ...(email.attachments ? { attachments: email.attachments } : {}),
     });
   }
 
@@ -135,8 +200,7 @@ export class SmtpMailerService implements MailerService {
       </div>
     `;
 
-    await this.transporter.sendMail({
-      from: this.from,
+    await this.send({
       to: [payload.guestEmail, payload.hostEmail],
       subject,
       text,
@@ -185,8 +249,7 @@ export class SmtpMailerService implements MailerService {
       </div>
     `;
 
-    await this.transporter.sendMail({
-      from: this.from,
+    await this.send({
       to: [payload.guestEmail, payload.hostEmail],
       subject,
       text,

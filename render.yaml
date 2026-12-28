@@ -51,6 +51,8 @@ services:
         sync: false # e.g. https://agenda-keycloak.onrender.com/realms/agenda
       - key: KEYCLOAK_CLIENT_ID
         value: agenda-web
+      - key: BREVO_API_KEY
+        sync: false # Recommended on Render Free (SMTP ports 25/465/587 are blocked)
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
