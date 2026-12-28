@@ -13,10 +13,14 @@ Sistema de agendamento no estilo Cal.com: cada profissional define sua disponibi
 ## Primeiros passos
 
 ```bash
-pnpm install             # instala dependências e ativa os git hooks
-pnpm vp run dev          # sobe web (localhost:5173) e API (localhost:3001)
-pnpm vp run storybook    # sobe o Storybook (localhost:6006)
+pnpm install                                  # instala dependências e ativa os git hooks
+docker compose -f infra/docker-compose.yml up -d  # sobe Postgres e Keycloak
+pnpm --filter @agenda/api exec prisma migrate deploy
+pnpm vp run dev                               # sobe web (localhost:5173) e API (localhost:3001)
+pnpm vp run storybook                         # sobe o Storybook (localhost:6006)
 ```
+
+Usuário de demonstração no Keycloak local: `demo` / `demo123`.
 
 ## Validação
 
