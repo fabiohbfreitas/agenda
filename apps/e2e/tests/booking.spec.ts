@@ -18,6 +18,16 @@ test.describe('Booking flow and visual checks', () => {
     await page.getByRole('link', { name: 'View booking page' }).click();
     await expect(page).toHaveURL(/\/demo/);
 
+    // Select tomorrow in UTC so the day always has available slots regardless of CI timezone or overrides on today.
+    await page.getByLabel('Timezone').selectOption('UTC');
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const tomorrowDay = String(Number(tomorrow.toISOString().slice(8, 10)));
+    await page
+      .locator('button[aria-label]')
+      .filter({ hasText: new RegExp(`^${tomorrowDay}$`) })
+      .first()
+      .click();
+
     // Verify available slots render and capture visual snapshot + axe check.
     const slotButtons = page.getByRole('button', { name: /^\d{2}:\d{2}$/ });
     await expect(slotButtons.first()).toBeVisible();

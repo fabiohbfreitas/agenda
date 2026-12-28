@@ -1,0 +1,26 @@
+{
+  "realm": "agenda",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "agenda-web",
+      "name": "Agenda Web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "rootUrl": "https://agenda-web.onrender.com",
+      "redirectUris": ["https://agenda-web.onrender.com/*"],
+      "webOrigins": ["https://agenda-web.onrender.com"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://agenda-web.onrender.com/*"
+      }
+    }
+  ]
+}

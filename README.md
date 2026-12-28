@@ -3,6 +3,7 @@
 Sistema de agendamento no estilo Cal.com onde cada profissional define sua disponibilidade, exceções e feriados, e compartilha um link público (`/{username}`) para visitantes reservarem horários no próprio fuso horário com atualização em tempo real.
 
 - **Storybook (Design System):** https://fabiohbfreitas.github.io/agenda/
+- **Guia de deploy (Render + Keycloak):** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **Especificação técnica:** [docs/SPEC.md](docs/SPEC.md)
 - **Licença:** [Unlicense](LICENSE)
 
