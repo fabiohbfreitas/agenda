@@ -276,8 +276,11 @@ export function BookingPage({ username }: { username: string }) {
 
   const selectedSlotRef = useRef<TimeSlot | null>(selectedSlot);
   const confirmationRef = useRef<BookingConfirmation | null>(confirmation);
-  selectedSlotRef.current = selectedSlot;
-  confirmationRef.current = confirmation;
+
+  useEffect(() => {
+    selectedSlotRef.current = selectedSlot;
+    confirmationRef.current = confirmation;
+  }, [selectedSlot, confirmation]);
 
   const rangeFrom = format(addDays(startOfMonth(month), -1), 'yyyy-MM-dd');
   const rangeTo = format(addDays(endOfMonth(month), 1), 'yyyy-MM-dd');
