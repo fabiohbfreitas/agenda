@@ -1,3 +1,4 @@
+import type { SupportedLocale } from '@agenda/contracts';
 import { createEvent, type EventAttributes } from 'ics';
 
 export interface BookingIcsInput {
@@ -10,6 +11,7 @@ export interface BookingIcsInput {
   guestEmail: string;
   notes?: string | null;
   manageUrl: string;
+  locale?: SupportedLocale;
 }
 
 function toUtcArray(date: Date): [number, number, number, number, number] {
@@ -24,12 +26,20 @@ function toUtcArray(date: Date): [number, number, number, number, number] {
 
 /** Builds an RFC 5545 iCalendar invitation for a confirmed booking. */
 export function buildBookingIcs(input: BookingIcsInput): string {
-  const descriptionLines = [
-    `Meeting between ${input.hostName} and ${input.guestName}.`,
-    ...(input.notes ? ['', `Notes: ${input.notes}`] : []),
-    '',
-    `Manage booking: ${input.manageUrl}`,
-  ];
+  const isPtBr = input.locale === 'pt-BR';
+  const descriptionLines = isPtBr
+    ? [
+        `Agendamento entre ${input.hostName} e ${input.guestName}.`,
+        ...(input.notes ? ['', `Observações: ${input.notes}`] : []),
+        '',
+        `Gerenciar agendamento: ${input.manageUrl}`,
+      ]
+    : [
+        `Booking between ${input.hostName} and ${input.guestName}.`,
+        ...(input.notes ? ['', `Notes: ${input.notes}`] : []),
+        '',
+        `Manage booking: ${input.manageUrl}`,
+      ];
 
   const event: EventAttributes = {
     uid: `${input.bookingId}@agenda.local`,
@@ -39,7 +49,7 @@ export function buildBookingIcs(input: BookingIcsInput): string {
     end: toUtcArray(input.endUtc),
     endInputType: 'utc',
     endOutputType: 'utc',
-    title: `Meeting with ${input.hostName}`,
+    title: isPtBr ? `Agendamento com ${input.hostName}` : `Booking with ${input.hostName}`,
     description: descriptionLines.join('\n'),
     status: 'CONFIRMED',
     organizer: { name: input.hostName, email: input.hostEmail },

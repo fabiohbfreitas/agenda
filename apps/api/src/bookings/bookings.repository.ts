@@ -144,6 +144,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
           guestName: input.guestName,
           guestEmail: input.guestEmail,
           notes: input.notes ?? null,
+          locale: input.locale ?? 'en',
           status: 'CONFIRMED',
           manageToken,
         },
@@ -161,6 +162,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
         guestEmail: booking.guestEmail,
         notes: booking.notes,
         manageToken: booking.manageToken,
+        locale: booking.locale === 'pt-BR' ? 'pt-BR' : 'en',
       });
 
       return {
@@ -221,6 +223,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
         guestEmail: existing.guestEmail,
         notes: existing.notes,
         manageToken: existing.manageToken,
+        locale: existing.locale === 'pt-BR' ? 'pt-BR' : 'en',
       });
 
       return mapManagedBooking(updated);
@@ -323,6 +326,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
         guestEmail: updated.guestEmail,
         notes: updated.notes,
         manageToken: updated.manageToken,
+        locale: updated.locale === 'pt-BR' ? 'pt-BR' : 'en',
       });
 
       return mapManagedBooking(updated);
@@ -402,6 +406,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
         guestEmail: existing.guestEmail,
         notes: existing.notes,
         manageToken: existing.manageToken,
+        locale: existing.locale === 'pt-BR' ? 'pt-BR' : 'en',
       });
 
       return {
