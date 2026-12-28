@@ -186,7 +186,7 @@ function BookingDialogForm({
           className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3 py-2.5 text-sm text-danger"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>This time slot was just booked by someone else. Please choose another time.</span>
+          <span>This time slot is no longer available. Please choose another time.</span>
         </div>
       )}
 
@@ -334,8 +334,32 @@ export function BookingPage({ username }: { username: string }) {
       }
     };
 
+    const handleAvailabilityChanged = () => {
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+      setLiveNotice(true);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => setLiveNotice(false), 4000);
+
+      const openSlot = selectedSlotRef.current;
+      if (!openSlot || confirmationRef.current) return;
+
+      const dayStart = format(addDays(new Date(openSlot.startUtc), -1), 'yyyy-MM-dd');
+      const dayEnd = format(addDays(new Date(openSlot.startUtc), 1), 'yyyy-MM-dd');
+      void fetchSlots(username, dayStart, dayEnd)
+        .then((fresh) => {
+          const stillAvailable = fresh.slots.some((s) => s.startUtc === openSlot.startUtc);
+          if (selectedSlotRef.current?.startUtc === openSlot.startUtc && !confirmationRef.current) {
+            setSelectedSlotTaken(!stillAvailable);
+          }
+        })
+        .catch(() => {
+          // Ignore transient network errors; submit still validates server-side.
+        });
+    };
+
     source.addEventListener('slot.taken', handleSlotTaken);
     source.addEventListener('slot.released', handleSlotReleased);
+    source.addEventListener('availability.changed', handleAvailabilityChanged);
 
     return () => {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
