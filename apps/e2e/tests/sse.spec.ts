@@ -21,21 +21,40 @@ test.describe('Real-time slot updates (SSE)', () => {
       await expect(hostPage).toHaveURL(/\/app/);
       await expect(hostPage.getByText('/demo')).toBeVisible();
 
-      // Guest opens /demo, sees available slots, and opens the dialog for the target slot.
+      // Guest opens /demo, switches to UTC so button labels are deterministic in any CI timezone,
+      // selects tomorrow, and opens the booking dialog for a distinct slot.
       await guestPage.goto('/demo');
+      await guestPage.getByLabel('Timezone').selectOption('UTC');
+
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      const tomorrowStr = tomorrow.toISOString().slice(0, 10);
+      const dayNumber = String(Number(tomorrowStr.slice(8, 10)));
+
+      const dayButton = guestPage
+        .locator('button[aria-label]')
+        .filter({ hasText: new RegExp(`^${dayNumber}$`) })
+        .first();
+      await dayButton.click();
+
       const slotButtons = guestPage.getByRole('button', { name: /^\d{2}:\d{2}$/ });
       await expect(slotButtons.first()).toBeVisible();
 
-      const from = new Date().toISOString().slice(0, 10);
-      const to = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-      const slotsRes = await request.get(`/api/public/demo/slots?from=${from}&to=${to}`);
+      const slotsRes = await request.get(
+        `/api/public/demo/slots?from=${tomorrowStr}&to=${tomorrowStr}`,
+      );
       expect(slotsRes.status()).toBe(200);
       const slotsBody = (await slotsRes.json()) as { slots: Array<{ startUtc: string }> };
       const targetSlot = slotsBody.slots[4]?.startUtc;
       expect(targetSlot).toBeTruthy();
 
       const initialCount = await slotButtons.count();
-      await slotButtons.nth(4).click();
+      const targetTimeLabel = new Date(targetSlot ?? '').toLocaleTimeString('en-GB', {
+        timeZone: 'UTC',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      });
+      await guestPage.getByRole('button', { name: targetTimeLabel, exact: true }).click();
 
       const dialog = guestPage.getByRole('dialog');
       await expect(dialog.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
@@ -52,9 +71,7 @@ test.describe('Real-time slot updates (SSE)', () => {
 
       // Dialog immediately informs the user, disables inputs and replaces Confirm.
       await expect(
-        dialog.getByText(
-          'This time slot was just booked by someone else. Please choose another time.',
-        ),
+        dialog.getByText('This time slot is no longer available. Please choose another time.'),
       ).toBeVisible();
       await expect(dialog.getByLabel('Your name')).toBeDisabled();
       await expect(dialog.getByLabel('Email address')).toBeDisabled();

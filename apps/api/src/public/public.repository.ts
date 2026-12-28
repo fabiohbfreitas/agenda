@@ -1,4 +1,4 @@
-import type { AvailabilityRuleInput, BusyInterval } from '@agenda/contracts';
+import type { AvailabilityRuleInput, BusyInterval, DateOverrideInput } from '@agenda/contracts';
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -12,7 +12,9 @@ export interface PublicHostRecord {
   bufferMin: number;
   minNoticeHours: number;
   maxDaysAhead: number;
+  blockBrazilianHolidays: boolean;
   availabilityRules: AvailabilityRuleInput[];
+  overrides: DateOverrideInput[];
   busyIntervals: BusyInterval[];
 }
 
@@ -38,9 +40,14 @@ export class PrismaPublicRepository implements PublicRepository {
         bufferMin: true,
         minNoticeHours: true,
         maxDaysAhead: true,
+        blockBrazilianHolidays: true,
         availabilityRules: {
           select: { weekday: true, startTime: true, endTime: true },
           orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+        },
+        dateOverrides: {
+          select: { date: true, isBlocked: true, startTime: true, endTime: true, label: true },
+          orderBy: { date: 'asc' },
         },
         bookings: {
           where: { status: 'CONFIRMED' },
@@ -60,7 +67,9 @@ export class PrismaPublicRepository implements PublicRepository {
       bufferMin: user.bufferMin,
       minNoticeHours: user.minNoticeHours,
       maxDaysAhead: user.maxDaysAhead,
+      blockBrazilianHolidays: user.blockBrazilianHolidays,
       availabilityRules: user.availabilityRules,
+      overrides: user.dateOverrides,
       busyIntervals: user.bookings,
     };
   }

@@ -15,6 +15,7 @@ export interface UserProfile {
   bufferMin: number;
   minNoticeHours: number;
   maxDaysAhead: number;
+  blockBrazilianHolidays: boolean;
 }
 
 export interface UpdateUserProfileInput {
@@ -25,6 +26,7 @@ export interface UpdateUserProfileInput {
   bufferMin?: number | undefined;
   minNoticeHours?: number | undefined;
   maxDaysAhead?: number | undefined;
+  blockBrazilianHolidays?: boolean | undefined;
 }
 
 export interface UsersRepository {
@@ -105,6 +107,9 @@ export class PrismaUsersRepository implements UsersRepository {
     if (input.bufferMin !== undefined) data.bufferMin = input.bufferMin;
     if (input.minNoticeHours !== undefined) data.minNoticeHours = input.minNoticeHours;
     if (input.maxDaysAhead !== undefined) data.maxDaysAhead = input.maxDaysAhead;
+    if (input.blockBrazilianHolidays !== undefined) {
+      data.blockBrazilianHolidays = input.blockBrazilianHolidays;
+    }
 
     return this.prisma.user.update({
       where: { keycloakId },

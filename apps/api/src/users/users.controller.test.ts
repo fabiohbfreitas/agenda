@@ -40,6 +40,7 @@ class InMemoryUsersRepository implements UsersRepository {
       bufferMin: 0,
       minNoticeHours: 2,
       maxDaysAhead: 60,
+      blockBrazilianHolidays: false,
     };
     this.byKeycloakId.set(auth.sub, profile);
     return Promise.resolve(profile);

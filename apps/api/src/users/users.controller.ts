@@ -14,6 +14,7 @@ import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { SlotEventsService } from '../public/slot-events.service.js';
 import { USERS_REPOSITORY, type UsersRepository } from './users.repository.js';
 
 const updateProfileSchema = z
@@ -30,13 +31,17 @@ const updateProfileSchema = z
     bufferMin: z.number().int().min(0).max(120).optional(),
     minNoticeHours: z.number().int().min(0).max(168).optional(),
     maxDaysAhead: z.number().int().min(1).max(365).optional(),
+    blockBrazilianHolidays: z.boolean().optional(),
   })
   .strict();
 
 @Controller('me')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-  constructor(@Inject(USERS_REPOSITORY) private readonly users: UsersRepository) {}
+  constructor(
+    @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
+    private readonly slotEvents: SlotEventsService,
+  ) {}
 
   @Get()
   async getMe(@CurrentUser() auth: AuthUser) {
@@ -58,7 +63,11 @@ export class UsersController {
 
     await this.users.findOrCreateFromAuth(auth);
     try {
-      return await this.users.updateProfile(auth.sub, parsed.data);
+      const updated = await this.users.updateProfile(auth.sub, parsed.data);
+      if (parsed.data.blockBrazilianHolidays !== undefined) {
+        this.slotEvents.emit(updated.username, 'availability.changed');
+      }
+      return updated;
     } catch (error) {
       if (
         typeof error === 'object' &&
