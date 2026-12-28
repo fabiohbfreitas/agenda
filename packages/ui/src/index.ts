@@ -13,6 +13,7 @@ export {
 } from './components/dialog';
 export { Input, type InputProps } from './components/input';
 export { Label, type LabelProps } from './components/label';
+export { Select, type SelectProps } from './components/select';
 export { Switch, type SwitchProps } from './components/switch';
 export { Textarea, type TextareaProps } from './components/textarea';
 export { cn } from './lib/cn';
