@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch dist/main.js",
     "build": "prisma generate && tsc -p tsconfig.build.json",
+    "migrate": "prisma migrate deploy",
     "start": "node dist/main.js",
     "test": "vp test run"
   },
