@@ -3,12 +3,20 @@ import { APP_FILTER } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
 
 import { AuthModule } from './auth/auth.module.js';
+import { AvailabilityModule } from './availability/availability.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
-  imports: [SentryModule.forRoot(), PrismaModule, AuthModule, HealthModule, UsersModule],
+  imports: [
+    SentryModule.forRoot(),
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+    UsersModule,
+    AvailabilityModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: SentryGlobalFilter }],
 })
 export class AppModule {}
