@@ -2,9 +2,9 @@
 
 Sistema de agendamento no estilo Cal.com onde cada profissional define sua disponibilidade, exceções e feriados, e compartilha um link público (`/{username}`) para visitantes reservarem horários no próprio fuso horário com atualização em tempo real.
 
+- **Aplicação:** https://agenda-web-sczq.onrender.com
+- **API Docs (Scalar / OpenAPI):** https://agenda-api-rua9.onrender.com/docs
 - **Storybook (Design System):** https://fabiohbfreitas.github.io/agenda/
-- **Guia de deploy (Render + Keycloak):** [docs/DEPLOY.md](docs/DEPLOY.md)
-- **Especificação técnica:** [docs/SPEC.md](docs/SPEC.md)
 - **Licença:** [Unlicense](LICENSE)
 
 ---
@@ -102,11 +102,51 @@ pnpm vp run storybook                             # sobe o Storybook (6006)
 | `pnpm vp run verify:full` |   Sim   | Confiança ponta a ponta: sobe stack isolada, roda migrations, testes Playwright, axe e limpa ao sair |
 | `pnpm vp run smoke`       |   Não   | Verifica os fluxos críticos (`@smoke`) contra uma URL já publicada (`BASE_URL=...`)                  |
 
-O CI no GitHub Actions executa os mesmos checks, além de varredura de segredos (`gitleaks`) e publicação automática do Storybook no GitHub Pages. Os detalhes de implementação estão em [docs/SPEC.md](docs/SPEC.md).
+O CI no GitHub Actions executa os mesmos checks, além de varredura de segredos (`gitleaks`) e publicação automática do Storybook no GitHub Pages.
+
+---
+
+## Variáveis de ambiente e deploy
+
+O Blueprint [render.yaml](render.yaml) sobe os 4 recursos no Render (`agenda-db` Postgres 17 compartilhado, `agenda-keycloak` no schema `keycloak`, `agenda-api` e `agenda-web` Static Site).
+
+### `agenda-keycloak`
+
+| Variável                      | Descrição                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | Preenchida automaticamente pelo `agenda-db` (convertida para JDBC no `entrypoint.sh`) |
+| `KC_DB_SCHEMA`                | `keycloak` (criado automaticamente na inicialização)                                  |
+| `KC_HOSTNAME`                 | URL pública do Keycloak (ex.: `https://agenda-keycloak.onrender.com`)                 |
+| `KC_BOOTSTRAP_ADMIN_USERNAME` | Usuário admin inicial do console                                                      |
+| `KC_BOOTSTRAP_ADMIN_PASSWORD` | Senha admin inicial (gerada automaticamente pelo Render)                              |
+
+### `agenda-api`
+
+| Variável                                              | Descrição                                                                                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                        | String de conexão do PostgreSQL (preenchida automaticamente pelo `agenda-db`)                                                                |
+| `WEB_ORIGIN`                                          | URL pública do frontend (ex.: `https://agenda-web-sczq.onrender.com`)                                                                        |
+| `KEYCLOAK_ISSUER`                                     | URL do realm OIDC (ex.: `https://agenda-keycloak.onrender.com/realms/agenda`)                                                                |
+| `KEYCLOAK_CLIENT_ID`                                  | `agenda-web`                                                                                                                                 |
+| `BREVO_API_KEY`                                       | Chave API do Brevo (`xkeysib-...`) para envio HTTPS na porta `443` _(recomendado no Render Free, que bloqueia portas SMTP `25`/`465`/`587`)_ |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Usados quando `BREVO_API_KEY` não está definida (ex.: Mailpit local)                                                                         |
+| `SMTP_FROM`                                           | Remetente verificado (ex.: `Agenda <noreply@seudominio.com>`)                                                                                |
+| `SENTRY_DSN` / `APP_RELEASE`                          | _(Opcionais)_ Observabilidade no Sentry                                                                                                      |
+
+### `agenda-web`
+
+| Variável              | Descrição                                                                     |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `VITE_API_URL`        | URL pública da API (ex.: `https://agenda-api-rua9.onrender.com`)              |
+| `VITE_OIDC_AUTHORITY` | URL do realm OIDC (ex.: `https://agenda-keycloak.onrender.com/realms/agenda`) |
+| `VITE_OIDC_CLIENT_ID` | `agenda-web`                                                                  |
+| `VITE_SENTRY_DSN`     | _(Opcional)_ Observabilidade no Sentry                                        |
+
+> Variáveis `VITE_*` entram no build: sempre dispare um novo build ao alterá-las. No primeiro deploy do Keycloak, confira se o client `agenda-web` contém a URL real do frontend em _Root URL_, _Redirect URIs_, _Post logout redirect URIs_ e _Web origins_.
 
 ---
 
 ## Próximos passos
 
 - [ ] Integração com Google Calendar (`free/busy`, somente leitura)
-- [ ] Deploy em produção com observabilidade ativa (Sentry)
+- [ ] Observabilidade ativa em produção (Sentry DSNs)
