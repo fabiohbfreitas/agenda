@@ -44,7 +44,8 @@ test.describe('Manage booking flow', () => {
     await expect(page.getByRole('heading', { name: 'Choose a new time' })).toBeVisible();
     const slotButtons = page.getByRole('button', { name: /^\d{2}:\d{2}$/ });
     await expect(slotButtons.first()).toBeVisible();
-    await slotButtons.first().click();
+    // Use a distinct slot index so parallel booking.spec.ts never races on slot 0.
+    await slotButtons.nth(3).click();
     await page.getByRole('button', { name: 'Confirm new time' }).click();
     await expect(page.getByText('Booking rescheduled.')).toBeVisible();
 

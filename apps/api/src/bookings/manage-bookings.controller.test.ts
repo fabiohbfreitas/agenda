@@ -2,7 +2,9 @@ import 'reflect-metadata';
 
 import type {
   BookingConfirmation,
+  BookingScope,
   CreateBookingInput,
+  HostBookingItem,
   ManagedBooking,
   RescheduleBookingInput,
 } from '@agenda/contracts';
@@ -69,6 +71,14 @@ class InMemoryManageBookingsRepository implements BookingsRepository {
     };
     this.store.set(token, updated);
     return Promise.resolve(updated);
+  }
+
+  findByHostAndScope(_u: string, _s: BookingScope): Promise<HostBookingItem[]> {
+    return Promise.resolve([]);
+  }
+
+  cancelByHost(): Promise<HostBookingItem> {
+    return Promise.reject(new Error('Not implemented'));
   }
 }
 
