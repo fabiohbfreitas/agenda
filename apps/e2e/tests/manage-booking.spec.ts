@@ -12,16 +12,18 @@ test.describe('Manage booking flow', () => {
     await expect(page).toHaveURL(/\/app/);
     await expect(page.getByText('/demo')).toBeVisible();
 
-    // Pick a free slot directly via API to stay independent from parallel booking tests.
-    const from = new Date().toISOString().slice(0, 10);
-    const to = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-    const slotsRes = await request.get(`/api/public/demo/slots?from=${from}&to=${to}`);
+    // Use tomorrow so the day always has a full set of slots regardless of the current UTC hour.
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const tomorrowStr = tomorrow.toISOString().slice(0, 10);
+    const dayNumber = String(Number(tomorrowStr.slice(8, 10)));
+
+    const slotsRes = await request.get(
+      `/api/public/demo/slots?from=${tomorrowStr}&to=${tomorrowStr}`,
+    );
     expect(slotsRes.status()).toBe(200);
     const slotsBody = (await slotsRes.json()) as { slots: Array<{ startUtc: string }> };
     const slotToBook = slotsBody.slots[2]?.startUtc;
-    const slotToReschedule = slotsBody.slots[3]?.startUtc;
     expect(slotToBook).toBeTruthy();
-    expect(slotToReschedule).toBeTruthy();
 
     const createRes = await request.post('/api/public/demo/bookings', {
       data: {
@@ -34,18 +36,23 @@ test.describe('Manage booking flow', () => {
     expect(createRes.status()).toBe(201);
     const created = (await createRes.json()) as { manageToken: string };
 
-    // Open manage page.
+    // Open manage page and reschedule to a different slot on tomorrow.
     await page.goto(`/booking/${created.manageToken}`);
     await expect(page.getByText('Confirmed')).toBeVisible();
     await expect(page.getByText('Please reschedule me')).toBeVisible();
 
-    // Reschedule via API button flow in UI.
     await page.getByRole('button', { name: 'Reschedule' }).click();
     await expect(page.getByRole('heading', { name: 'Choose a new time' })).toBeVisible();
+
+    const dayButton = page
+      .locator('button[aria-label]')
+      .filter({ hasText: new RegExp(`^${dayNumber}$`) })
+      .first();
+    await dayButton.click();
+
     const slotButtons = page.getByRole('button', { name: /^\d{2}:\d{2}$/ });
     await expect(slotButtons.first()).toBeVisible();
-    // Use a distinct slot index so parallel booking.spec.ts never races on slot 0.
-    await slotButtons.nth(3).click();
+    await slotButtons.last().click();
     await page.getByRole('button', { name: 'Confirm new time' }).click();
     await expect(page.getByText('Booking rescheduled.')).toBeVisible();
 
