@@ -206,6 +206,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@agenda/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agenda/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -276,6 +279,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@agenda/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@agenda/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -285,6 +291,9 @@ importers:
       '@sentry/react':
         specifier: ^11.29.0
         version: 11.29.0(react@19.3.1)
+      '@tanstack/react-form':
+        specifier: ^1.33.6
+        version: 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.11
         version: 5.108.11(@types/react@19.3.4)(react@19.3.1)
@@ -328,6 +337,16 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      vite-plus:
+        specifier: 1.12.0
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(playwright@1.66.1)(typescript@7.1.2)
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
       vite-plus:
         specifier: 1.12.0
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(playwright@1.66.1)(typescript@7.1.2)
@@ -1749,12 +1768,32 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
+  '@tanstack/devtools-event-client@0.5.2':
+    resolution: {integrity: sha512-FKOQ6l5f8W7NtV2E+lrzI3cShSP4zYGTjypI1Zf1dQChD0txt6i7/qpdS3q05Fcfqff29VD/WNFPnVO6lvxX4g==}
+    engines: {node: '>=18'}
+
+  '@tanstack/form-core@1.33.6':
+    resolution: {integrity: sha512-kyJN+qYVIxv4dXatQzKkay++NwEDkwS2hmZe80lRGxs4i+AbWKAucbKPndYgwSczbEoZms2VRqNeR+WnM4jucg==}
+
   '@tanstack/history@1.162.6':
     resolution: {integrity: sha512-2OhfbIrTd4op25wMunjAIqdBpTzcI5aBMy95x+5XdRJdtqKcP2/M/A0ODKmcfCz7GriNsOX24UYt2zK3qJY+0A==}
     engines: {node: '>=20.19'}
 
+  '@tanstack/pacer-lite@0.1.1':
+    resolution: {integrity: sha512-y/xtNPNt/YeyoVxE/JCx+T7yjEzpezmbb+toK8DDD1P4m7Kzs5YR956+7OKexG3f8aXgC3rLZl7b1V+yNUSy5w==}
+    engines: {node: '>=18'}
+
   '@tanstack/query-core@5.108.11':
     resolution: {integrity: sha512-+sNEl9tmsH9Zb2uQYH72ykLzINthofxFpaJP0F4vXpER7ok+EDXeJDq4bv50rMEpADd/RsTWuVkFecUOmnfbhQ==}
+
+  '@tanstack/react-form@1.33.6':
+    resolution: {integrity: sha512-4JRcQZ0uQrsvkVEd2uZ/d6xIb711Jj/+MQjBLCFpK29xvSIRzz1h6YrA+BsQ+ZjQZNYoOugp1idLmoWpelUSgQ==}
+    peerDependencies:
+      '@tanstack/react-start': '*'
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-start':
+        optional: true
 
   '@tanstack/react-query@5.108.11':
     resolution: {integrity: sha512-ehgquVaqgCi8s+HfFvqKx/EZkiO3+RdO969OsdRI5EyIN1jiHXRGymWcGyOapIaP+573eNsqOaNwzprciAKJNg==}
@@ -4472,9 +4511,28 @@ snapshots:
       tailwindcss: 4.3.5
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.1.2)'
 
+  '@tanstack/devtools-event-client@0.5.2': {}
+
+  '@tanstack/form-core@1.33.6':
+    dependencies:
+      '@tanstack/devtools-event-client': 0.5.2
+      '@tanstack/pacer-lite': 0.1.1
+      '@tanstack/store': 0.11.3
+
   '@tanstack/history@1.162.6': {}
 
+  '@tanstack/pacer-lite@0.1.1': {}
+
   '@tanstack/query-core@5.108.11': {}
+
+  '@tanstack/react-form@1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tanstack/form-core': 1.33.6
+      '@tanstack/react-store': 0.11.4(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@types/react'
+      - react-dom
 
   '@tanstack/react-query@5.108.11(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
