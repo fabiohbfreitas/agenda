@@ -30,6 +30,7 @@ const updateProfileSchema = z
     bufferMin: z.number().int().min(0).max(120).optional(),
     minNoticeHours: z.number().int().min(0).max(168).optional(),
     maxDaysAhead: z.number().int().min(1).max(365).optional(),
+    blockBrazilianHolidays: z.boolean().optional(),
   })
   .strict();
 

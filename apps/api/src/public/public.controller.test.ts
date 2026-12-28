@@ -21,6 +21,7 @@ const mockHost: PublicHostRecord = {
   bufferMin: 0,
   minNoticeHours: 0,
   maxDaysAhead: 60,
+  blockBrazilianHolidays: false,
   availabilityRules: [
     { weekday: 0, startTime: '09:00', endTime: '11:00' },
     { weekday: 1, startTime: '09:00', endTime: '11:00' },
@@ -30,6 +31,7 @@ const mockHost: PublicHostRecord = {
     { weekday: 5, startTime: '09:00', endTime: '11:00' },
     { weekday: 6, startTime: '09:00', endTime: '11:00' },
   ],
+  overrides: [],
   busyIntervals: [],
 };
 

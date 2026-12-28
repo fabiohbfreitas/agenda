@@ -13,20 +13,22 @@ enum BookingStatus {
 }
 
 model User {
-  id                String             @id @default(cuid())
-  keycloakId        String             @unique @map("keycloak_id")
-  username          String             @unique
-  name              String
-  email             String             @unique
-  timezone          String             @default("America/Sao_Paulo")
-  slotDurationMin   Int                @default(30) @map("slot_duration_min")
-  bufferMin         Int                @default(0) @map("buffer_min")
-  minNoticeHours    Int                @default(2) @map("min_notice_hours")
-  maxDaysAhead      Int                @default(60) @map("max_days_ahead")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
-  availabilityRules AvailabilityRule[]
-  bookings          Booking[]
+  id                     String             @id @default(cuid())
+  keycloakId             String             @unique @map("keycloak_id")
+  username               String             @unique
+  name                   String
+  email                  String             @unique
+  timezone               String             @default("America/Sao_Paulo")
+  slotDurationMin        Int                @default(30) @map("slot_duration_min")
+  bufferMin              Int                @default(0) @map("buffer_min")
+  minNoticeHours         Int                @default(2) @map("min_notice_hours")
+  maxDaysAhead           Int                @default(60) @map("max_days_ahead")
+  blockBrazilianHolidays Boolean            @default(false) @map("block_brazilian_holidays")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+  availabilityRules      AvailabilityRule[]
+  dateOverrides          DateOverride[]
+  bookings               Booking[]
 
   @@map("users")
 }
@@ -42,6 +44,22 @@ model AvailabilityRule {
 
   @@index([userId, weekday])
   @@map("availability_rules")
+}
+
+model DateOverride {
+  id        String  @id @default(cuid())
+  userId    String  @map("user_id")
+  date      String
+  isBlocked Boolean @default(true) @map("is_blocked")
+  startTime String? @map("start_time")
+  endTime   String? @map("end_time")
+  label     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("date_overrides")
 }
 
 model Booking {

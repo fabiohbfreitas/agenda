@@ -1,5 +1,6 @@
 import {
   computeAvailableSlots,
+  getBrazilianHolidayDatesInRange,
   type BookingConfirmation,
   type BookingScope,
   type CreateBookingInput,
@@ -88,7 +89,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
 
       const host = await tx.user.findUnique({
         where: { username },
-        include: { availabilityRules: true },
+        include: { availabilityRules: true, dateOverrides: true },
       });
       if (!host) {
         throw new NotFoundException('User not found');
@@ -108,6 +109,10 @@ export class PrismaBookingsRepository implements BookingsRepository {
         select: { startUtc: true, endUtc: true },
       });
 
+      const blockedDates = host.blockBrazilianHolidays
+        ? getBrazilianHolidayDatesInRange(hostDateStr, hostDateStr)
+        : [];
+
       const available = computeAvailableSlots({
         fromDate: hostDateStr,
         toDate: hostDateStr,
@@ -119,6 +124,8 @@ export class PrismaBookingsRepository implements BookingsRepository {
         now,
         rules: host.availabilityRules,
         busyIntervals: confirmed,
+        overrides: host.dateOverrides,
+        blockedDates,
       });
 
       const matchedSlot = available.find(
@@ -245,7 +252,7 @@ export class PrismaBookingsRepository implements BookingsRepository {
 
       const host = await tx.user.findUnique({
         where: { id: existing.userId },
-        include: { availabilityRules: true },
+        include: { availabilityRules: true, dateOverrides: true },
       });
       if (!host) {
         throw new NotFoundException('Host not found');
@@ -266,6 +273,10 @@ export class PrismaBookingsRepository implements BookingsRepository {
         select: { startUtc: true, endUtc: true },
       });
 
+      const blockedDates = host.blockBrazilianHolidays
+        ? getBrazilianHolidayDatesInRange(hostDateStr, hostDateStr)
+        : [];
+
       const available = computeAvailableSlots({
         fromDate: hostDateStr,
         toDate: hostDateStr,
@@ -277,6 +288,8 @@ export class PrismaBookingsRepository implements BookingsRepository {
         now,
         rules: host.availabilityRules,
         busyIntervals: otherConfirmed,
+        overrides: host.dateOverrides,
+        blockedDates,
       });
 
       const matchedSlot = available.find(

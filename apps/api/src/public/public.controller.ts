@@ -1,4 +1,8 @@
-import { computeAvailableSlots, slotsQuerySchema } from '@agenda/contracts';
+import {
+  computeAvailableSlots,
+  getBrazilianHolidayDatesInRange,
+  slotsQuerySchema,
+} from '@agenda/contracts';
 import {
   BadRequestException,
   Controller,
@@ -50,6 +54,10 @@ export class PublicController {
       throw new NotFoundException('User not found');
     }
 
+    const blockedDates = host.blockBrazilianHolidays
+      ? getBrazilianHolidayDatesInRange(parsed.data.from, parsed.data.to)
+      : [];
+
     const slots = computeAvailableSlots({
       fromDate: parsed.data.from,
       toDate: parsed.data.to,
@@ -61,6 +69,8 @@ export class PublicController {
       now: new Date(),
       rules: host.availabilityRules,
       busyIntervals: host.busyIntervals,
+      overrides: host.overrides,
+      blockedDates,
     });
 
     return { slots };
