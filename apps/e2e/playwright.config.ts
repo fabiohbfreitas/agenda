@@ -35,6 +35,13 @@ export default defineConfig({
             url: `${apiUrl}/health`,
             reuseExistingServer: !process.env.CI,
             timeout: 30_000,
+            env: {
+              DATABASE_URL:
+                process.env.DATABASE_URL ??
+                'postgresql://agenda:agenda_dev_password@localhost:5432/agenda?schema=public',
+              KEYCLOAK_ISSUER: process.env.KEYCLOAK_ISSUER ?? 'http://localhost:8080/realms/agenda',
+              KEYCLOAK_CLIENT_ID: process.env.KEYCLOAK_CLIENT_ID ?? 'agenda-web',
+            },
           },
           {
             command: 'pnpm --filter @agenda/web preview --host 127.0.0.1',
@@ -42,6 +49,13 @@ export default defineConfig({
             url: webUrl,
             reuseExistingServer: !process.env.CI,
             timeout: 30_000,
+            env: {
+              DATABASE_URL:
+                process.env.DATABASE_URL ??
+                'postgresql://agenda:agenda_dev_password@localhost:5432/agenda?schema=public',
+              KEYCLOAK_ISSUER: process.env.KEYCLOAK_ISSUER ?? 'http://localhost:8080/realms/agenda',
+              KEYCLOAK_CLIENT_ID: process.env.KEYCLOAK_CLIENT_ID ?? 'agenda-web',
+            },
           },
         ],
       }),

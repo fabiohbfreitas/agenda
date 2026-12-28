@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  keycloakId      String   @unique @map("keycloak_id")
+  username        String   @unique
+  name            String
+  email           String   @unique
+  timezone        String   @default("America/Sao_Paulo")
+  slotDurationMin Int      @default(30) @map("slot_duration_min")
+  bufferMin       Int      @default(0) @map("buffer_min")
+  minNoticeHours  Int      @default(2) @map("min_notice_hours")
+  maxDaysAhead    Int      @default(60) @map("max_days_ahead")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}

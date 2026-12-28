@@ -3,7 +3,10 @@ packages:
   - packages/*
 
 allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
   esbuild: true
+  prisma: true
 
 # Ensure tools that peer-depend on Vite (Storybook, Tailwind plugin) use the Vite+ core.
 overrides:

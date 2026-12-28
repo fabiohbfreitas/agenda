@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import './index.css';
+import { AgendaAuthProvider } from './auth';
 import { router } from './router';
 import { initWebSentry } from './sentry';
 
@@ -22,9 +23,11 @@ createRoot(rootElement).render(
     <Sentry.ErrorBoundary
       fallback={<p className="p-8 text-sm">Something went wrong. Please reload the page.</p>}
     >
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <AgendaAuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </AgendaAuthProvider>
     </Sentry.ErrorBoundary>
   </StrictMode>,
 );
