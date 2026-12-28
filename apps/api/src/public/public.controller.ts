@@ -7,13 +7,18 @@ import {
   NotFoundException,
   Param,
   Query,
+  Sse,
 } from '@nestjs/common';
 
 import { PUBLIC_REPOSITORY, type PublicRepository } from './public.repository.js';
+import { SlotEventsService } from './slot-events.service.js';
 
 @Controller('public')
 export class PublicController {
-  constructor(@Inject(PUBLIC_REPOSITORY) private readonly hosts: PublicRepository) {}
+  constructor(
+    @Inject(PUBLIC_REPOSITORY) private readonly hosts: PublicRepository,
+    private readonly slotEvents: SlotEventsService,
+  ) {}
 
   @Get(':username')
   async getPublicProfile(@Param('username') username: string) {
@@ -59,5 +64,10 @@ export class PublicController {
     });
 
     return { slots };
+  }
+
+  @Sse(':username/slots/stream')
+  streamSlots(@Param('username') username: string) {
+    return this.slotEvents.stream(username);
   }
 }

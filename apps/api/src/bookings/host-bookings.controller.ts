@@ -13,6 +13,7 @@ import {
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { SlotEventsService } from '../public/slot-events.service.js';
 import { USERS_REPOSITORY, type UsersRepository } from '../users/users.repository.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
 
@@ -22,6 +23,7 @@ export class HostBookingsController {
   constructor(
     @Inject(BOOKINGS_REPOSITORY) private readonly bookings: BookingsRepository,
     @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
+    private readonly slotEvents: SlotEventsService,
   ) {}
 
   @Get()
@@ -39,6 +41,8 @@ export class HostBookingsController {
   @Post(':id/cancel')
   async cancelBooking(@CurrentUser() auth: AuthUser, @Param('id') id: string) {
     const user = await this.users.findOrCreateFromAuth(auth);
-    return this.bookings.cancelByHost(user.id, id);
+    const cancelled = await this.bookings.cancelByHost(user.id, id);
+    this.slotEvents.emit(user.username, 'slot.released', cancelled.startUtc);
+    return cancelled;
   }
 }

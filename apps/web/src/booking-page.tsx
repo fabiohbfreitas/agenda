@@ -24,7 +24,7 @@ import { Link } from '@tanstack/react-router';
 import { addDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, CalendarDays, CheckCircle2, Clock, Globe } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? '/api';
 
@@ -100,12 +100,16 @@ function BookingDialogForm({
   profile,
   slot,
   visitorTimezone,
+  slotTaken,
+  onChooseAnother,
   onConfirmed,
   onConflict,
 }: {
   profile: PublicProfile;
   slot: TimeSlot;
   visitorTimezone: string;
+  slotTaken: boolean;
+  onChooseAnother: () => void;
   onConfirmed: (confirmation: BookingConfirmation) => void;
   onConflict: () => void;
 }) {
@@ -176,7 +180,17 @@ function BookingDialogForm({
         </div>
       </div>
 
-      {formError && (
+      {slotTaken && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3 py-2.5 text-sm text-danger"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>This time slot was just booked by someone else. Please choose another time.</span>
+        </div>
+      )}
+
+      {!slotTaken && formError && (
         <div
           role="alert"
           className="flex items-center gap-2 rounded-base border border-danger/30 bg-danger-muted px-3 py-2.5 text-sm text-danger"
@@ -195,6 +209,7 @@ function BookingDialogForm({
               placeholder="Jane Doe"
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
               required
             />
           </div>
@@ -211,6 +226,7 @@ function BookingDialogForm({
               placeholder="jane@example.com"
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
               required
             />
           </div>
@@ -226,14 +242,21 @@ function BookingDialogForm({
               placeholder="Share anything that will help prepare for our meeting..."
               value={field.state.value}
               onChange={(e) => field.handleChange(e.target.value)}
+              disabled={slotTaken}
             />
           </div>
         )}
       </form.Field>
 
-      <Button type="submit" className="w-full" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Confirming...' : 'Confirm booking'}
-      </Button>
+      {slotTaken ? (
+        <Button type="button" variant="secondary" className="w-full" onClick={onChooseAnother}>
+          Choose another time
+        </Button>
+      ) : (
+        <Button type="submit" className="w-full" disabled={mutation.isPending}>
+          {mutation.isPending ? 'Confirming...' : 'Confirm booking'}
+        </Button>
+      )}
     </form>
   );
 }
@@ -247,7 +270,14 @@ export function BookingPage({ username }: { username: string }) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => startOfDay(new Date()));
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [selectedSlotTaken, setSelectedSlotTaken] = useState(false);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
+  const [liveNotice, setLiveNotice] = useState(false);
+
+  const selectedSlotRef = useRef<TimeSlot | null>(selectedSlot);
+  const confirmationRef = useRef<BookingConfirmation | null>(confirmation);
+  selectedSlotRef.current = selectedSlot;
+  confirmationRef.current = confirmation;
 
   const rangeFrom = format(addDays(startOfMonth(month), -1), 'yyyy-MM-dd');
   const rangeTo = format(addDays(endOfMonth(month), 1), 'yyyy-MM-dd');
@@ -257,6 +287,58 @@ export function BookingPage({ username }: { username: string }) {
     queryFn: () => fetchPublicProfile(username),
     retry: false,
   });
+
+  useEffect(() => {
+    if (!profileQuery.isSuccess) return;
+    const source = new EventSource(
+      `${apiBaseUrl}/public/${encodeURIComponent(username)}/slots/stream`,
+    );
+    let timeoutId: number | undefined;
+
+    const handleSlotTaken = (event: MessageEvent<string>) => {
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+      setLiveNotice(true);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => setLiveNotice(false), 4000);
+
+      try {
+        const data = JSON.parse(event.data) as { startUtc?: string };
+        if (
+          data.startUtc &&
+          selectedSlotRef.current?.startUtc === data.startUtc &&
+          !confirmationRef.current
+        ) {
+          setSelectedSlotTaken(true);
+        }
+      } catch {
+        // Ignore malformed SSE payloads.
+      }
+    };
+
+    const handleSlotReleased = (event: MessageEvent<string>) => {
+      void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
+      setLiveNotice(true);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => setLiveNotice(false), 4000);
+
+      try {
+        const data = JSON.parse(event.data) as { startUtc?: string };
+        if (data.startUtc && selectedSlotRef.current?.startUtc === data.startUtc) {
+          setSelectedSlotTaken(false);
+        }
+      } catch {
+        // Ignore malformed SSE payloads.
+      }
+    };
+
+    source.addEventListener('slot.taken', handleSlotTaken);
+    source.addEventListener('slot.released', handleSlotReleased);
+
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      source.close();
+    };
+  }, [profileQuery.isSuccess, queryClient, username]);
 
   const slotsQuery = useQuery({
     queryKey: ['public-slots', username, rangeFrom, rangeTo],
@@ -277,6 +359,7 @@ export function BookingPage({ username }: { username: string }) {
   const handleCloseDialog = (open: boolean) => {
     if (!open) {
       setSelectedSlot(null);
+      setSelectedSlotTaken(false);
       setConfirmation(null);
     }
   };
@@ -365,9 +448,14 @@ export function BookingPage({ username }: { username: string }) {
 
           {/* Time slots */}
           <div className="flex min-h-[22rem] flex-col gap-3 p-6">
-            <h2 className="text-sm font-semibold">
-              {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">
+                {selectedDate ? format(selectedDate, 'EEE, MMM d') : 'Select a date'}
+              </h2>
+              <span aria-live="polite" className="text-[11px] font-medium text-muted-foreground">
+                {liveNotice ? 'Availability updated' : ''}
+              </span>
+            </div>
 
             {slotsQuery.isPending && (
               <div className="space-y-2">
@@ -397,6 +485,7 @@ export function BookingPage({ username }: { username: string }) {
                       className="w-full tabular-nums"
                       onClick={() => {
                         setConfirmation(null);
+                        setSelectedSlotTaken(false);
                         setSelectedSlot(slot);
                       }}
                     >
@@ -453,11 +542,14 @@ export function BookingPage({ username }: { username: string }) {
                   profile={profile}
                   slot={selectedSlot}
                   visitorTimezone={visitorTimezone}
+                  slotTaken={selectedSlotTaken}
+                  onChooseAnother={() => handleCloseDialog(false)}
                   onConfirmed={(result) => {
                     setConfirmation(result);
                     void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
                   }}
                   onConflict={() => {
+                    setSelectedSlotTaken(true);
                     void queryClient.invalidateQueries({ queryKey: ['public-slots', username] });
                   }}
                 />

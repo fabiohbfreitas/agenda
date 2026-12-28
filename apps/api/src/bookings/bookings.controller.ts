@@ -1,11 +1,15 @@
 import { createBookingSchema } from '@agenda/contracts';
 import { BadRequestException, Body, Controller, Inject, Param, Post } from '@nestjs/common';
 
+import { SlotEventsService } from '../public/slot-events.service.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
 
 @Controller('public/:username/bookings')
 export class BookingsController {
-  constructor(@Inject(BOOKINGS_REPOSITORY) private readonly bookings: BookingsRepository) {}
+  constructor(
+    @Inject(BOOKINGS_REPOSITORY) private readonly bookings: BookingsRepository,
+    private readonly slotEvents: SlotEventsService,
+  ) {}
 
   @Post()
   async createBooking(@Param('username') username: string, @Body() body: unknown) {
@@ -17,6 +21,8 @@ export class BookingsController {
       });
     }
 
-    return this.bookings.createWithLock(username, parsed.data, new Date());
+    const booking = await this.bookings.createWithLock(username, parsed.data, new Date());
+    this.slotEvents.emit(username, 'slot.taken', booking.startUtc);
+    return booking;
   }
 }
