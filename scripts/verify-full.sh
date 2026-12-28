@@ -22,6 +22,10 @@ export KEYCLOAK_ISSUER="http://127.0.0.1:8081/realms/agenda"
 export KEYCLOAK_CLIENT_ID="agenda-web"
 export VITE_OIDC_AUTHORITY="$KEYCLOAK_ISSUER"
 export VITE_OIDC_CLIENT_ID="$KEYCLOAK_CLIENT_ID"
+export PORT="3002"
+export API_PROXY_TARGET="http://127.0.0.1:3002"
+export WEB_PORT="5174"
+export BASE_URL_LOCAL="http://127.0.0.1:5174"
 
 echo "verify-full: starting test Postgres and Keycloak..."
 docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" up -d --wait

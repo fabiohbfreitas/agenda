@@ -5,7 +5,7 @@ test.describe('Home page', () => {
   test('loads and reports healthy API @smoke', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Scheduling, made simple.' })).toBeVisible();
     await expect(page.getByText('API status: ok')).toBeVisible();
   });
 
