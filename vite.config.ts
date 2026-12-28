@@ -37,4 +37,21 @@ export default defineConfig({
   staged: {
     '*': 'vp check --fix',
   },
+  run: {
+    tasks: {
+      verify: {
+        command: ['vp run -r build', 'vp check', 'vp run -r test'],
+        cache: false,
+      },
+      'verify:full': {
+        command: 'pnpm --filter @agenda/e2e test:e2e',
+        dependsOn: ['verify'],
+        cache: false,
+      },
+      smoke: {
+        command: 'pnpm --filter @agenda/e2e test:smoke',
+        cache: false,
+      },
+    },
+  },
 });
