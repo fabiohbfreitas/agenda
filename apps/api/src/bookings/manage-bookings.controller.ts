@@ -10,11 +10,15 @@ import {
   Post,
 } from '@nestjs/common';
 
+import { SlotEventsService } from '../public/slot-events.service.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
 
 @Controller('bookings/manage/:token')
 export class ManageBookingsController {
-  constructor(@Inject(BOOKINGS_REPOSITORY) private readonly bookings: BookingsRepository) {}
+  constructor(
+    @Inject(BOOKINGS_REPOSITORY) private readonly bookings: BookingsRepository,
+    private readonly slotEvents: SlotEventsService,
+  ) {}
 
   @Get()
   async getBooking(@Param('token') token: string) {
@@ -27,7 +31,9 @@ export class ManageBookingsController {
 
   @Post('cancel')
   async cancelBooking(@Param('token') token: string) {
-    return this.bookings.cancelByManageToken(token);
+    const cancelled = await this.bookings.cancelByManageToken(token);
+    this.slotEvents.emit(cancelled.host.username, 'slot.released', cancelled.startUtc);
+    return cancelled;
   }
 
   @Post('reschedule')
@@ -40,6 +46,12 @@ export class ManageBookingsController {
       });
     }
 
-    return this.bookings.rescheduleByManageToken(token, parsed.data, new Date());
+    const previous = await this.bookings.findByManageToken(token);
+    const updated = await this.bookings.rescheduleByManageToken(token, parsed.data, new Date());
+    if (previous) {
+      this.slotEvents.emit(updated.host.username, 'slot.released', previous.startUtc);
+    }
+    this.slotEvents.emit(updated.host.username, 'slot.taken', updated.startUtc);
+    return updated;
   }
 }
