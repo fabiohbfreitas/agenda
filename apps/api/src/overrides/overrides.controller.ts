@@ -15,6 +15,7 @@ import {
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { SlotEventsService } from '../public/slot-events.service.js';
 import { USERS_REPOSITORY, type UsersRepository } from '../users/users.repository.js';
 import { OVERRIDES_REPOSITORY, type OverridesRepository } from './overrides.repository.js';
 
@@ -24,6 +25,7 @@ export class OverridesController {
   constructor(
     @Inject(OVERRIDES_REPOSITORY) private readonly overrides: OverridesRepository,
     @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
+    private readonly slotEvents: SlotEventsService,
   ) {}
 
   @Get()
@@ -54,7 +56,9 @@ export class OverridesController {
     }
 
     const user = await this.users.findOrCreateFromAuth(auth);
-    return this.overrides.upsert(user.id, parsed.data);
+    const saved = await this.overrides.upsert(user.id, parsed.data);
+    this.slotEvents.emit(user.username, 'availability.changed', undefined, saved.date);
+    return saved;
   }
 
   @Delete(':id')
@@ -62,5 +66,6 @@ export class OverridesController {
   async deleteOverride(@CurrentUser() auth: AuthUser, @Param('id') id: string) {
     const user = await this.users.findOrCreateFromAuth(auth);
     await this.overrides.deleteOwned(user.id, id);
+    this.slotEvents.emit(user.username, 'availability.changed');
   }
 }
