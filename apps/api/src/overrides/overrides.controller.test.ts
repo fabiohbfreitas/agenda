@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import type { DateOverrideInput, DateOverrideRecord } from '@agenda/contracts';
 import { INestApplication, NotFoundException } from '@nestjs/common';
+import { NodeAdapter } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import request from 'supertest';
@@ -108,7 +109,7 @@ describe('/me/overrides', () => {
       .useValue(new InMemoryOverridesRepository())
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(new NodeAdapter());
     await app.init();
   });
 

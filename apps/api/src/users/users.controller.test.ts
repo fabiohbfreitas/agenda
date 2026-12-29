@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import { INestApplication } from '@nestjs/common';
+import { NodeAdapter } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import request from 'supertest';
@@ -107,7 +108,7 @@ describe('/me (with in-memory RSA JWKS)', () => {
       .useValue(new InMemoryUsersRepository())
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(new NodeAdapter());
     await app.init();
   });
 

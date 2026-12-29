@@ -88,9 +88,11 @@ describe('SmtpMailerService', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       const [url, init] = fetchSpy.mock.calls[0] ?? [];
       expect(url).toBe('https://api.brevo.com/v3/smtp/email');
-      expect((init?.headers as Record<string, string>)['api-key']).toBe('xkeysib-test-key');
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      expect(headers['api-key']).toBe('xkeysib-test-key');
 
-      const parsed = JSON.parse(String(init?.body)) as {
+      const rawBody = typeof init?.body === 'string' ? init.body : '';
+      const parsed = JSON.parse(rawBody) as {
         sender: { name: string; email: string };
         to: Array<{ email: string }>;
         subject: string;

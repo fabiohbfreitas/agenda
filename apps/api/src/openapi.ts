@@ -10,7 +10,7 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
-import type { Request, Response } from 'express';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 
 type SchemaObject = NonNullable<NonNullable<OpenAPIObject['components']>['schemas']>[string];
@@ -85,9 +85,9 @@ export function setupOpenApi(app: INestApplication): OpenAPIObject {
   const document = createOpenApiDocument(app);
   const httpAdapter = app.getHttpAdapter();
 
-  httpAdapter.get('/openapi.json', (_req: Request, res: Response) => {
+  httpAdapter.get('/openapi.json', (_req: IncomingMessage, res: ServerResponse) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.json(document);
+    res.end(JSON.stringify(document));
   });
 
   app.use(
