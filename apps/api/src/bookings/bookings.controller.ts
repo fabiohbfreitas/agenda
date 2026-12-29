@@ -1,11 +1,22 @@
 import { createBookingSchema } from '@agenda/contracts';
-import { BadRequestException, Body, Controller, Inject, Param, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Inject,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { SlotEventsService } from '../public/slot-events.service.js';
 import { BOOKINGS_REPOSITORY, type BookingsRepository } from './bookings.repository.js';
 
 @ApiTags('Bookings')
+@UseGuards(ThrottlerGuard)
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 @Controller('public/:username/bookings')
 export class BookingsController {
   constructor(

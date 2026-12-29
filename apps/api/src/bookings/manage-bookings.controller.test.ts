@@ -9,6 +9,7 @@ import type {
   RescheduleBookingInput,
 } from '@agenda/contracts';
 import { ConflictException, INestApplication, NotFoundException } from '@nestjs/common';
+import { NodeAdapter } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -93,7 +94,7 @@ describe('/bookings/manage/:token', () => {
       .useValue(new InMemoryManageBookingsRepository())
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(new NodeAdapter());
     await app.init();
   });
 

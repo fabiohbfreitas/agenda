@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { DEFAULT_AVAILABILITY_RULES, type AvailabilityRuleInput } from '@agenda/contracts';
 import { INestApplication } from '@nestjs/common';
+import { NodeAdapter } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { createLocalJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import request from 'supertest';
@@ -98,7 +99,7 @@ describe('/me/availability', () => {
       .useValue(availabilityRepo)
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(new NodeAdapter());
     await app.init();
   });
 

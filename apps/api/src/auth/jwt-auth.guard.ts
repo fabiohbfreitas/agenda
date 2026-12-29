@@ -5,11 +5,11 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { IncomingMessage } from 'node:http';
 
 import { TOKEN_VERIFIER, type AuthUser, type TokenVerifier } from './auth.types.js';
 
-export interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest extends IncomingMessage {
   user?: AuthUser;
 }
 

@@ -7,7 +7,17 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
-import type { Request, Response } from 'express';
+
+interface HttpRequestLike {
+  originalUrl?: string;
+  url?: string;
+}
+
+interface HttpResponseLike {
+  status(code: number): HttpResponseLike;
+  setHeader(name: string, value: string): HttpResponseLike;
+  json(body: unknown): unknown;
+}
 
 const STATUS_META: Record<number, { type: string; title: string }> = {
   [HttpStatus.BAD_REQUEST]: { type: 'urn:agenda:error:bad-request', title: 'Bad Request' },
@@ -100,10 +110,10 @@ function buildProblemDetails(exception: unknown, instance: string): ProblemDetai
 export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
-    const request = ctx.getRequest<Request>();
-    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<HttpRequestLike>();
+    const response = ctx.getResponse<HttpResponseLike>();
 
-    const problem = buildProblemDetails(exception, request.originalUrl || request.url);
+    const problem = buildProblemDetails(exception, request.originalUrl ?? request.url ?? '/');
 
     if (problem.status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       console.error(`[${problem.status}] ${problem.instance}`, exception);

@@ -9,6 +9,7 @@ import type {
   RescheduleBookingInput,
 } from '@agenda/contracts';
 import { ConflictException, INestApplication } from '@nestjs/common';
+import { NodeAdapter } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -73,7 +74,7 @@ describe('POST /public/:username/bookings', () => {
       .useValue(new InMemoryBookingsRepository())
       .compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication(new NodeAdapter());
     await app.init();
   });
 

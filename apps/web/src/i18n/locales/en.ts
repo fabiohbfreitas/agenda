@@ -32,8 +32,14 @@ export const en = {
     getStarted: 'Get started',
     checkApiStatus: 'Check API status',
     apiChecking: 'Checking API status...',
+    apiWakingUp: 'Waking up server, this may take a few seconds...',
     apiStatus: 'API status: {{status}}',
     apiUnavailable: 'API status: unavailable',
+  },
+  notFound: {
+    title: 'Page not found',
+    description: 'The page you are looking for does not exist.',
+    backHome: 'Back to home',
   },
   dashboard: {
     title: 'Dashboard',
