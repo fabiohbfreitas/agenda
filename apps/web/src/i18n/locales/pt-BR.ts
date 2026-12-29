@@ -34,8 +34,14 @@ export const ptBR: TranslationResources = {
     getStarted: 'Começar',
     checkApiStatus: 'Verificar status da API',
     apiChecking: 'Verificando status da API...',
+    apiWakingUp: 'Iniciando servidor, isso pode levar alguns segundos...',
     apiStatus: 'Status da API: {{status}}',
     apiUnavailable: 'Status da API: indisponível',
+  },
+  notFound: {
+    title: 'Página não encontrada',
+    description: 'A página que você procura não existe.',
+    backHome: 'Voltar para o início',
   },
   dashboard: {
     title: 'Painel',

@@ -1,4 +1,4 @@
-import { Button } from '@agenda/ui';
+import { Button, Card } from '@agenda/ui';
 import { useQuery } from '@tanstack/react-query';
 import {
   createRootRoute,
@@ -9,16 +9,28 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { CalendarDays } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 
-import { AvailabilityPage } from './availability-page';
-import { BookingPage } from './booking-page';
-import { DashboardPage } from './dashboard-page';
 import { LanguageSwitcher } from './language-switcher';
-import { ManageBookingPage } from './manage-booking-page';
-import { OverridesPage } from './overrides-page';
-import { SettingsPage } from './settings-page';
+
+const AvailabilityPage = lazy(() =>
+  import('./availability-page').then((m) => ({ default: m.AvailabilityPage })),
+);
+const BookingPage = lazy(() => import('./booking-page').then((m) => ({ default: m.BookingPage })));
+const DashboardPage = lazy(() =>
+  import('./dashboard-page').then((m) => ({ default: m.DashboardPage })),
+);
+const ManageBookingPage = lazy(() =>
+  import('./manage-booking-page').then((m) => ({ default: m.ManageBookingPage })),
+);
+const OverridesPage = lazy(() =>
+  import('./overrides-page').then((m) => ({ default: m.OverridesPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./settings-page').then((m) => ({ default: m.SettingsPage })),
+);
 
 interface HealthResponse {
   status: string;
@@ -129,7 +141,9 @@ function RootLayout() {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
-        <Outlet />
+        <Suspense fallback={<Card className="h-64 animate-pulse bg-muted/40" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
@@ -138,11 +152,21 @@ function RootLayout() {
 export function HomePage() {
   const auth = useAuth();
   const { t } = useTranslation();
+  const [slowBoot, setSlowBoot] = useState(false);
   const health = useQuery({
     queryKey: ['health'],
     queryFn: fetchHealth,
     retry: false,
   });
+
+  useEffect(() => {
+    if (!health.isPending) return;
+    const timer = window.setTimeout(() => setSlowBoot(true), 3000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowBoot(false);
+    };
+  }, [health.isPending]);
 
   return (
     <section className="mx-auto max-w-2xl space-y-8 py-8 text-center sm:py-12">
@@ -167,11 +191,24 @@ export function HomePage() {
       </div>
 
       <p className="text-xs text-muted-foreground" aria-live="polite">
-        {health.isPending && t('home.apiChecking')}
+        {health.isPending && (slowBoot ? t('home.apiWakingUp') : t('home.apiChecking'))}
         {health.isSuccess && t('home.apiStatus', { status: health.data.status })}
         {health.isError && t('home.apiUnavailable')}
       </p>
     </section>
+  );
+}
+
+function NotFoundPage() {
+  const { t } = useTranslation();
+  return (
+    <Card className="mx-auto max-w-md space-y-4 text-center">
+      <h1 className="text-xl font-semibold tracking-tight">{t('notFound.title')}</h1>
+      <p className="text-sm text-muted-foreground">{t('notFound.description')}</p>
+      <Button asChild variant="secondary">
+        <Link to="/">{t('notFound.backHome')}</Link>
+      </Button>
+    </Card>
   );
 }
 
@@ -228,7 +265,10 @@ const routeTree = rootRoute.addChildren([
   publicBookingRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  defaultNotFoundComponent: NotFoundPage,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
